@@ -1,0 +1,150 @@
+{
+  "scrapling_only": {
+    "total_evaluations": 150,
+    "repeats": 3,
+    "successes": 144,
+    "blocked": 3,
+    "failed": 3,
+    "success_rate_pct": 96.0,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 736.2,
+    "p95_ms": 1792.9,
+    "median_peak_rss_mb": 119.3,
+    "max_peak_rss_mb": 132.84,
+    "median_markdown_bytes": 10595,
+    "blocked_sample": [
+      {
+        "url": "https://replit.com/",
+        "run": 1,
+        "reason": "[2026-12-27 21:23:35] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.40 real         0.22 user         0.02 sys\n           122781696  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7940  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  26  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  54  involuntary context switches\n          2392290820  instructions retired\n           815824445  cycles elapsed\n           105595432  peak memory footprint"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 2,
+        "reason": "[2026-12-27 21:23:44] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.37 real         0.22 user         0.02 sys\n           122912768  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7948  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  28  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  30  involuntary context switches\n          2393007483  instructions retired\n           781782236  cycles elapsed\n           105726504  peak memory footprint"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 3,
+        "reason": "[2026-12-27 21:23:53] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.38 real         0.23 user         0.03 sys\n           121929728  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7967  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  28  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  36  involuntary context switches\n          2397836810  instructions retired\n           813889348  cycles elapsed\n           105677352  peak memory footprint"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://zustand-demo.pmnd.rs/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://zustand-demo.pmnd.rs/",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://zustand-demo.pmnd.rs/",
+        "run": 3,
+        "reason": "unusable/short output"
+      }
+    ]
+  },
+  "blood_only": {
+    "total_evaluations": 150,
+    "repeats": 3,
+    "successes": 140,
+    "blocked": 3,
+    "failed": 7,
+    "success_rate_pct": 93.33,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 1962.4,
+    "p95_ms": 7575.8,
+    "median_peak_rss_mb": 184.08,
+    "max_peak_rss_mb": 705.94,
+    "median_markdown_bytes": 9312,
+    "blocked_sample": [
+      {
+        "url": "https://replit.com/",
+        "run": 1,
+        "reason": "HTTP 403 block page"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 2,
+        "reason": "HTTP 403 block page"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 3,
+        "reason": "HTTP 403 block page"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://alpinejs.dev/",
+        "run": 1,
+        "reason": "missing expected text 'Alpine.js'"
+      },
+      {
+        "url": "https://render.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://observablehq.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://alpinejs.dev/",
+        "run": 2,
+        "reason": "missing expected text 'Alpine.js'"
+      },
+      {
+        "url": "https://render.com/",
+        "run": 2,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://alpinejs.dev/",
+        "run": 3,
+        "reason": "missing expected text 'Alpine.js'"
+      },
+      {
+        "url": "https://render.com/",
+        "run": 3,
+        "reason": "timeout after 10.0s"
+      }
+    ]
+  },
+  "hybrid_scrapling_first": {
+    "total_evaluations": 150,
+    "repeats": 3,
+    "successes": 147,
+    "blocked": 3,
+    "failed": 0,
+    "success_rate_pct": 98.0,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 740.1,
+    "p95_ms": 1876.0,
+    "median_peak_rss_mb": 119.66,
+    "max_peak_rss_mb": 259.41,
+    "median_markdown_bytes": 10526,
+    "blocked_sample": [
+      {
+        "url": "https://replit.com/",
+        "run": 1,
+        "reason": "[2026-12-27 21:25:21] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.37 real         0.23 user         0.02 sys\n           122961920  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7951  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  26  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  47  involuntary context switches\n          2387898514  instructions retired\n           833019567  cycles elapsed\n           105775656  peak memory footprint"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 2,
+        "reason": "[2026-12-27 21:25:34] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.36 real         0.22 user         0.02 sys\n           122814464  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7942  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  28  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  33  involuntary context switches\n          2388622864  instructions retired\n           832189935  cycles elapsed\n           105628200  peak memory footprint"
+      },
+      {
+        "url": "https://replit.com/",
+        "run": 3,
+        "reason": "[2026-12-27 21:25:48] INFO: Fetched (403) <GET https://replit.com/> (referer: None)\nHTTP 403\n        0.39 real         0.24 user         0.03 sys\n           122929152  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7943  page reclaims\n                   6  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  28  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  87  involuntary context switches\n          2392140851  instructions retired\n           869353888  cycles elapsed\n           105742888  peak memory footprint"
+      }
+    ],
+    "failures_sample": []
+  }
+}

@@ -1,0 +1,92 @@
+"""Interactive browser session manager (CDP over Blood Browser or Chrome)."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+from typing import Any
+
+from playwright.sync_api import Browser, Page, Playwright, sync_playwright
+
+from hybrid_browser.engines.blood import DEFAULT_BLOOD_BIN
+from hybrid_browser.safety import validate_public_url
+
+
+class InteractiveSession:
+    """Manage a persistent CDP browser session for clicking and filling forms."""
+
+    def __init__(self, *, cdp_port: int = 9229) -> None:
+        self.cdp_port = cdp_port
+        self._proc: subprocess.Popen[str] | None = None
+        self._pw: Playwright | None = None
+        self._browser: Browser | None = None
+        self._page: Page | None = None
+
+    def ensure_page(self) -> Page:
+        """Start Blood Browser CDP server if needed and return the active Page."""
+        if self._page is not None and not self._page.is_closed():
+            return self._page
+
+        if self._proc is None or self._proc.poll() is not None:
+            self._proc = subprocess.Popen(
+                [DEFAULT_BLOOD_BIN, "serve", "--cdp", "--port", str(self.cdp_port)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                text=True,
+            )
+            time.sleep(0.8)
+
+        if self._pw is None:
+            self._pw = sync_playwright().start()
+
+        self._browser = self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self.cdp_port}")
+        contexts = self._browser.contexts
+        ctx = contexts[0] if contexts else self._browser.new_context()
+        self._page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        return self._page
+
+    def goto(self, url: str) -> dict[str, Any]:
+        safe_url = validate_public_url(url)
+        page = self.ensure_page()
+        page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
+        return {"url": page.url, "title": page.title()}
+
+    def list_forms(self) -> list[dict[str, Any]]:
+        page = self.ensure_page()
+        return page.evaluate(
+            """() => Array.from(document.querySelectorAll('input, textarea, select, button')).map((el) => ({
+                tag: el.tagName.toLowerCase(),
+                type: el.getAttribute('type') || '',
+                name: el.getAttribute('name') || '',
+                id: el.id || '',
+                placeholder: el.getAttribute('placeholder') || '',
+                text: (el.innerText || '').trim().slice(0, 60)
+            }))"""
+        )
+
+    def fill(self, selector: str, value: str) -> str:
+        page = self.ensure_page()
+        page.fill(selector, value, timeout=10000)
+        return f"Filled {selector}"
+
+    def click(self, selector: str) -> str:
+        page = self.ensure_page()
+        page.click(selector, timeout=10000)
+        return f"Clicked {selector}"
+
+    def screenshot(self, output_path: str) -> str:
+        page = self.ensure_page()
+        page.screenshot(path=output_path, full_page=True)
+        return output_path
+
+    def close(self) -> None:
+        if self._browser is not None:
+            self._browser.close()
+            self._browser = None
+        if self._pw is not None:
+            self._pw.stop()
+            self._pw = None
+        if self._proc is not None and self._proc.poll() is None:
+            self._proc.terminate()
+            self._proc = None
+        self._page = None

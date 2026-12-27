@@ -1,0 +1,193 @@
+"""Smart router: Scrapling -> Blood Browser -> Chrome (Obscura optional) with robots.txt and block-stop."""
+
+from __future__ import annotations
+
+import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from typing import Callable
+
+from hybrid_browser.domain_cache import get_preferred_engine, record_winning_engine
+from hybrid_browser.engines.blood import fetch_with_blood
+from hybrid_browser.engines.chrome_engine import fetch_with_chrome
+from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+from hybrid_browser.models import FetchResult
+from hybrid_browser.safety import is_allowed_by_robots, validate_public_url
+
+_JS_SHELL_MARKERS = (
+    "you need to enable javascript",
+    "please enable javascript",
+    "javascript is required",
+    "enable cookies",
+    "just a moment...",
+    "checking your browser",
+    "access denied",
+)
+
+_DEFAULT_ENGINES: list[tuple[str, Callable[[str], FetchResult]]] = [
+    ("scrapling", fetch_with_scrapling),
+    ("blood-browser", fetch_with_blood),
+    ("chrome", fetch_with_chrome),
+]
+
+
+def is_usable_result(result: FetchResult, *, min_chars: int = 80) -> bool:
+    """Return True if a FetchResult contains meaningful, non-shell content."""
+    if not result.ok or result.status == "blocked":
+        return False
+    text = result.markdown.strip()
+    if len(text) < min_chars:
+        return False
+    lower = text.lower()
+    if len(text) < 500 and any(marker in lower for marker in _JS_SHELL_MARKERS):
+        return False
+    return True
+
+
+def _ordered_pipeline(
+    url: str,
+    *,
+    use_cache: bool,
+    engines: tuple[Callable[[str], FetchResult], ...] | None,
+) -> list[tuple[str, Callable[[str], FetchResult]]]:
+    if engines is not None:
+        return [(getattr(fn, "__name__", f"engine_{i}"), fn) for i, fn in enumerate(engines)]
+
+    pipeline = list(_DEFAULT_ENGINES)
+    if use_cache:
+        preferred = get_preferred_engine(url)
+        if preferred:
+            pipeline.sort(key=lambda pair: 0 if pair[0] == preferred else 1)
+    return pipeline
+
+
+def smart_fetch(
+    url: str,
+    *,
+    allow_private: bool = False,
+    respect_robots: bool = True,
+    use_cache: bool = True,
+    hedge_delay_s: float = 2.5,
+    engines: tuple[Callable[[str], FetchResult], ...] | None = None,
+) -> FetchResult:
+    """Fetch a URL by routing across Blood Browser, Obscura, Scrapling, and Chrome.
+
+    Respects robots.txt and stops immediately on HTTP 401/403/429 ("blocked").
+    """
+    safe_url = validate_public_url(url, allow_private=allow_private)
+
+    if respect_robots and not is_allowed_by_robots(safe_url):
+        return FetchResult(
+            url=safe_url,
+            ok=False,
+            engine="robots",
+            status="blocked",
+            error="disallowed by robots.txt",
+        )
+
+    pipeline = _ordered_pipeline(safe_url, use_cache=use_cache, engines=engines)
+    if not pipeline:
+        return FetchResult(url=safe_url, ok=False, engine="none", status="error", error="no engines configured")
+
+    start = time.perf_counter()
+    attempts: list[str] = []
+    attempts_detail: list[dict] = []
+    last_result: FetchResult | None = None
+    peak_rss_mb = 0.0
+
+    def _record(res: FetchResult, name: str) -> None:
+        attempts_detail.append(
+            {
+                "engine": res.engine or name,
+                "elapsed_ms": round(res.elapsed_ms, 1),
+                "http_status": res.http_status,
+                "status": res.status,
+                "rejection_reason": "" if is_usable_result(res) else (res.error or "unusable/short output"),
+            }
+        )
+
+    # Hedged race between primary and secondary engine when >= 2 engines exist
+    if len(pipeline) >= 2 and hedge_delay_s > 0:
+        (name0, fn0), (name1, fn1) = pipeline[0], pipeline[1]
+        pool = ThreadPoolExecutor(max_workers=2)
+        try:
+            f0 = pool.submit(fn0, safe_url)
+            attempts.append(name0)
+            done, _ = wait({f0}, timeout=hedge_delay_s)
+            if f0 in done:
+                res0 = f0.result()
+                _record(res0, name0)
+                last_result = res0
+                peak_rss_mb = max(peak_rss_mb, res0.peak_rss_mb)
+                if res0.status == "blocked":
+                    res0.attempts = attempts
+                    res0.attempts_detail = attempts_detail
+                    res0.elapsed_ms = (time.perf_counter() - start) * 1000.0
+                    res0.peak_rss_mb = peak_rss_mb
+                    return res0
+                if is_usable_result(res0):
+                    res0.attempts = attempts
+                    res0.attempts_detail = attempts_detail
+                    res0.elapsed_ms = (time.perf_counter() - start) * 1000.0
+                    res0.peak_rss_mb = peak_rss_mb
+                    if use_cache and engines is None:
+                        record_winning_engine(safe_url, res0.engine)
+                    return res0
+                remaining = pipeline[1:]
+            else:
+                f1 = pool.submit(fn1, safe_url)
+                attempts.append(name1)
+                pending = {f0, f1}
+                while pending:
+                    finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for fut in finished:
+                        res = fut.result()
+                        _record(res, res.engine)
+                        last_result = res
+                        peak_rss_mb = max(peak_rss_mb, res.peak_rss_mb)
+                        if res.status == "blocked":
+                            res.attempts = attempts
+                            res.attempts_detail = attempts_detail
+                            res.elapsed_ms = (time.perf_counter() - start) * 1000.0
+                            res.peak_rss_mb = peak_rss_mb
+                            return res
+                        if is_usable_result(res):
+                            res.attempts = attempts
+                            res.attempts_detail = attempts_detail
+                            res.elapsed_ms = (time.perf_counter() - start) * 1000.0
+                            res.peak_rss_mb = peak_rss_mb
+                            if use_cache and engines is None:
+                                record_winning_engine(safe_url, res.engine)
+                            return res
+                remaining = pipeline[2:]
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+    else:
+        remaining = pipeline
+
+    for name, fetcher in remaining:
+        attempts.append(name)
+        res = fetcher(safe_url)
+        _record(res, name)
+        last_result = res
+        peak_rss_mb = max(peak_rss_mb, res.peak_rss_mb)
+        if res.status == "blocked":
+            res.attempts = attempts
+            res.attempts_detail = attempts_detail
+            res.elapsed_ms = (time.perf_counter() - start) * 1000.0
+            res.peak_rss_mb = peak_rss_mb
+            return res
+        if is_usable_result(res):
+            res.attempts = attempts
+            res.attempts_detail = attempts_detail
+            res.elapsed_ms = (time.perf_counter() - start) * 1000.0
+            res.peak_rss_mb = peak_rss_mb
+            if use_cache and engines is None:
+                record_winning_engine(safe_url, res.engine)
+            return res
+
+    assert last_result is not None
+    last_result.attempts = attempts
+    last_result.attempts_detail = attempts_detail
+    last_result.elapsed_ms = (time.perf_counter() - start) * 1000.0
+    last_result.peak_rss_mb = peak_rss_mb
+    return last_result

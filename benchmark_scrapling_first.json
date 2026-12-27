@@ -1,0 +1,50 @@
+{
+  "hybrid_scrapling_first": {
+    "total_evaluations": 100,
+    "repeats": 1,
+    "successes": 94,
+    "blocked": 4,
+    "failed": 2,
+    "success_rate_pct": 94.0,
+    "blocked_rate_pct": 4.0,
+    "median_ms": 684.7,
+    "p95_ms": 2896.2,
+    "median_peak_rss_mb": 118.96,
+    "max_peak_rss_mb": 400.72,
+    "median_markdown_bytes": 13397,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 1,
+        "reason": "[2026-12-27 20:57:20] INFO: Fetched (403) <GET https://stackoverflow.com/questions> (referer: None)\nHTTP 403\n        0.42 real         0.23 user         0.03 sys\n           122830848  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7943  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  29  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  63  involuntary context switches\n          2407110277  instructions retired\n           843199637  cycles elapsed\n           105857576  peak memory footprint"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "[2026-12-27 20:57:24] INFO: Fetched (429) <GET https://www.google.com/sorry/index?continue=https://scholar.google.com/&q=EgRoHNBeGNzcxNkGIiw7Pu2nGtsy_UNKPD1wV5JFeCFy15IkPvkV_NhUrPGo9tD6YzkdHFBcRXcEfDICclJaAUNgxf-Z3rjl4qo1> (referer: None)\nHTTP 429\n        0.92 real         0.22 user         0.02 sys\n           123043840  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7956  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  19  messages sent\n                  52  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  72  involuntary context switches\n          2397593014  instructions retired\n           815460183  cycles elapsed\n           105955880  peak memory footprint"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "run": 1,
+        "reason": "unusable/short output"
+      }
+    ]
+  }
+}

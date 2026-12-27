@@ -1,0 +1,632 @@
+{
+  "blood_only": {
+    "total_evaluations": 300,
+    "repeats": 3,
+    "successes": 267,
+    "blocked": 6,
+    "failed": 27,
+    "success_rate_pct": 89.0,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 1920.9,
+    "p95_ms": 10003.4,
+    "median_peak_rss_mb": 120.38,
+    "max_peak_rss_mb": 594.5,
+    "median_markdown_bytes": 10573,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://example.com",
+        "run": 1,
+        "reason": "missing expected text 'Example Domain'"
+      },
+      {
+        "url": "https://www.nginx.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.npr.org/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "missing expected text 'Google Scholar'"
+      },
+      {
+        "url": "https://www.wired.com/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "run": 1,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://example.com",
+        "run": 2,
+        "reason": "missing expected text 'Example Domain'"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 2,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 2,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.npr.org/",
+        "run": 2,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "run": 2,
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.wired.com/",
+        "run": 2,
+        "reason": "timeout after 10.0s"
+      }
+    ]
+  },
+  "obscura_only": {
+    "total_evaluations": 300,
+    "repeats": 3,
+    "successes": 249,
+    "blocked": 6,
+    "failed": 45,
+    "success_rate_pct": 83.0,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 4115.9,
+    "p95_ms": 15004.2,
+    "median_peak_rss_mb": 126.71,
+    "max_peak_rss_mb": 345.64,
+    "median_markdown_bytes": 12252,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://example.com",
+        "run": 1,
+        "reason": "missing expected text 'Example Domain'"
+      },
+      {
+        "url": "https://www.w3.org/Standards/webdesign/htmlcss",
+        "run": 1,
+        "reason": "missing expected text 'HTML'"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 1,
+        "reason": "missing expected text 'Stack Overflow'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 1,
+        "reason": "missing expected text 'Associated Press'"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://www.npr.org/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://www.theverge.com/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "missing expected text 'Google Scholar'"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://www.wired.com/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://archive.org/",
+        "run": 1,
+        "reason": "empty markdown output"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://www.who.int/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://www.cloudflare.com/",
+        "run": 1,
+        "reason": "timeout after 15.0s"
+      },
+      {
+        "url": "https://example.com",
+        "run": 2,
+        "reason": "missing expected text 'Example Domain'"
+      }
+    ]
+  },
+  "scrapling_only": {
+    "total_evaluations": 300,
+    "repeats": 3,
+    "successes": 276,
+    "blocked": 12,
+    "failed": 12,
+    "success_rate_pct": 92.0,
+    "blocked_rate_pct": 4.0,
+    "median_ms": 770.9,
+    "p95_ms": 1908.2,
+    "median_peak_rss_mb": 119.31,
+    "max_peak_rss_mb": 175.33,
+    "median_markdown_bytes": 13429,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 1,
+        "reason": "[2026-12-27 20:18:57] INFO: Fetched (403) <GET https://stackoverflow.com/questions> (referer: None)\nHTTP 403\n        0.64 real         0.35 user         0.04 sys\n           123715584  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7997  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  29  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 531  involuntary context switches\n          2416341647  instructions retired\n          1027396699  cycles elapsed\n           106742312  peak memory footprint"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "[2026-12-27 20:19:01] INFO: Fetched (429) <GET https://www.google.com/sorry/index?continue=https://scholar.google.com/&q=EgRoHNBeGNzKxNkGIiwRxbVkDmgyFO7BEU2PtaNNKeXBS84-YIMxh-Sp5RFTa3x3AcaAYv3VLab_zDICclJaAUNgwO_N262hgai_AQ> (referer: None)\nHTTP 429\n        1.15 real         0.24 user         0.04 sys\n           122273792  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               10868  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  19  messages sent\n                  51  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 254  involuntary context switches\n          2468845020  instructions retired\n           860848627  cycles elapsed\n           105923112  peak memory footprint"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 2,
+        "reason": "[2026-12-27 20:19:13] INFO: Fetched (403) <GET https://stackoverflow.com/questions> (referer: None)\nHTTP 403\n        0.51 real         0.32 user         0.03 sys\n           122765312  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7939  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  30  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 123  involuntary context switches\n          2414297281  instructions retired\n           988749587  cycles elapsed\n           105792040  peak memory footprint"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 2,
+        "reason": "[2026-12-27 20:19:17] INFO: Fetched (429) <GET https://www.google.com/sorry/index?continue=https://scholar.google.com/&q=EgRoHNBeGOzKxNkGIiwn9eEaTb64mZ8EnaNvSl0_FTr4qMq5tQATXJn4NXKlSn2vcgtPTSV5U4g3IzICclJaAUNgxMWe6M-RtunSAQ> (referer: None)\nHTTP 429\n        1.19 real         0.28 user         0.03 sys\n           123977728  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                8014  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  19  messages sent\n                  50  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  84  involuntary context switches\n          2402027597  instructions retired\n           887476639  cycles elapsed\n           106889768  peak memory footprint"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 3,
+        "reason": "[2026-12-27 20:19:38] INFO: Fetched (403) <GET https://stackoverflow.com/questions> (referer: None)\nHTTP 403\n        0.51 real         0.32 user         0.03 sys\n           123731968  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7998  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  29  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 125  involuntary context switches\n          2397433904  instructions retired\n           987645026  cycles elapsed\n           106758696  peak memory footprint"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 3,
+        "reason": "[2026-12-27 20:19:41] INFO: Fetched (429) <GET https://www.google.com/sorry/index?continue=https://scholar.google.com/&q=EgRoHNBfGIXLxNkGIiwrs6PMPiy9FfIAF7HCOHiM0JKTgWPRQ9lfZX7xSy_MfPAZNzV7O9M3HAP6RDICclJaAUNgzpfD4suIw4UX> (referer: None)\nHTTP 429\n        1.19 real         0.25 user         0.03 sys\n           122912768  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7949  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  19  messages sent\n                  51  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  94  involuntary context switches\n          2392950519  instructions retired\n           829447400  cycles elapsed\n           105824808  peak memory footprint"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://pytorch.org/docs/stable/index.html",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "[2026-12-27 20:18:59] INFO: Fetched (405) <GET https://arstechnica.com/> (referer: None)\nHTTP 405\n        1.18 real         0.32 user         0.05 sys\n           121503744  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               10846  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  24  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 255  involuntary context switches\n          2412569080  instructions retired\n           970589212  cycles elapsed\n           105529896  peak memory footprint"
+      },
+      {
+        "url": "https://www.gutenberg.org/",
+        "run": 1,
+        "reason": "[2026-12-27 20:18:59] WARNING: Attempt 1 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:00] WARNING: Attempt 2 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:02] ERROR: Failed after 3 attempts: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\nTraceback (most recent call last):\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1016, in _request_once\n    self._run_blocking(c.perform)\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 621, in _run_blocking\n    return fn()\n           ^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 633, in perform\n    self._check_error(ret, \"perform\")\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 353, in _check_error\n    raise error\ncurl_cffi.curl.CurlError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/fetchers/requests.py\", line 33, in get\n    return __FetcherClientInstance__.get(url, **_merge_selector_config(cls, kwargs))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 348, in get\n    return self._make_request(\"GET\", stealth=stealthy_headers, url=url, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 296, in _make_request\n    response = session.request(method, **request_args)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1097, in request\n    return self._request_once(\n           ^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1023, in _request_once\n    raise error(str(e), e.code, rsp) from e\ncurl_cffi.requests.exceptions.CertificateVerifyError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n        2.66 real         0.30 user         0.04 sys\n           122454016  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n               11032  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  43  messages received\n                   0  signals received\n                   6  voluntary context switches\n                 139  involuntary context switches\n          2425798740  instructions retired\n           912798567  cycles elapsed\n           106054184  peak memory footprint"
+      },
+      {
+        "url": "https://crates.io/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://pytorch.org/docs/stable/index.html",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 2,
+        "reason": "[2026-12-27 20:19:15] INFO: Fetched (405) <GET https://arstechnica.com/> (referer: None)\nHTTP 405\n        1.16 real         0.31 user         0.04 sys\n           122568704  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7927  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  28  messages received\n                   0  signals received\n                   0  voluntary context switches\n                 112  involuntary context switches\n          2387803893  instructions retired\n           952283076  cycles elapsed\n           105660968  peak memory footprint"
+      },
+      {
+        "url": "https://crates.io/",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://www.gutenberg.org/",
+        "run": 2,
+        "reason": "[2026-12-27 20:19:16] WARNING: Attempt 1 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:17] WARNING: Attempt 2 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:18] ERROR: Failed after 3 attempts: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\nTraceback (most recent call last):\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1016, in _request_once\n    self._run_blocking(c.perform)\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 621, in _run_blocking\n    return fn()\n           ^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 633, in perform\n    self._check_error(ret, \"perform\")\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 353, in _check_error\n    raise error\ncurl_cffi.curl.CurlError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/fetchers/requests.py\", line 33, in get\n    return __FetcherClientInstance__.get(url, **_merge_selector_config(cls, kwargs))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 348, in get\n    return self._make_request(\"GET\", stealth=stealthy_headers, url=url, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 296, in _make_request\n    response = session.request(method, **request_args)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1097, in request\n    return self._request_once(\n           ^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1023, in _request_once\n    raise error(str(e), e.code, rsp) from e\ncurl_cffi.requests.exceptions.CertificateVerifyError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n        2.59 real         0.25 user         0.03 sys\n           122224640  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7906  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  47  messages received\n                   0  signals received\n                   6  voluntary context switches\n                  57  involuntary context switches\n          2404296653  instructions retired\n           830917058  cycles elapsed\n           105759272  peak memory footprint"
+      },
+      {
+        "url": "https://pytorch.org/docs/stable/index.html",
+        "run": 3,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 3,
+        "reason": "[2026-12-27 20:19:39] INFO: Fetched (405) <GET https://arstechnica.com/> (referer: None)\nHTTP 405\n        1.51 real         0.28 user         0.03 sys\n           122699776  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7936  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                  10  messages sent\n                  26  messages received\n                   0  signals received\n                   0  voluntary context switches\n                  81  involuntary context switches\n          2377680273  instructions retired\n           873361115  cycles elapsed\n           105792040  peak memory footprint"
+      },
+      {
+        "url": "https://www.gutenberg.org/",
+        "run": 3,
+        "reason": "[2026-12-27 20:19:40] WARNING: Attempt 1 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:41] WARNING: Attempt 2 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 20:19:42] ERROR: Failed after 3 attempts: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\nTraceback (most recent call last):\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1016, in _request_once\n    self._run_blocking(c.perform)\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 621, in _run_blocking\n    return fn()\n           ^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 633, in perform\n    self._check_error(ret, \"perform\")\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 353, in _check_error\n    raise error\ncurl_cffi.curl.CurlError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/fetchers/requests.py\", line 33, in get\n    return __FetcherClientInstance__.get(url, **_merge_selector_config(cls, kwargs))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 348, in get\n    return self._make_request(\"GET\", stealth=stealthy_headers, url=url, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 296, in _make_request\n    response = session.request(method, **request_args)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1097, in request\n    return self._request_once(\n           ^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1023, in _request_once\n    raise error(str(e), e.code, rsp) from e\ncurl_cffi.requests.exceptions.CertificateVerifyError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n        2.62 real         0.27 user         0.03 sys\n           122224640  maximum resident set size\n                   0  average shared memory size\n                   0  average unshared data size\n                   0  average unshared stack size\n                7906  page reclaims\n                   0  page faults\n                   0  swaps\n                   0  block input operations\n                   0  block output operations\n                   9  messages sent\n                  46  messages received\n                   0  signals received\n                   6  voluntary context switches\n                  65  involuntary context switches\n          2402138918  instructions retired\n           870397632  cycles elapsed\n           105775680  peak memory footprint"
+      },
+      {
+        "url": "https://crates.io/",
+        "run": 3,
+        "reason": "unusable/short output"
+      }
+    ]
+  },
+  "chrome_only": {
+    "total_evaluations": 300,
+    "repeats": 3,
+    "successes": 263,
+    "blocked": 6,
+    "failed": 31,
+    "success_rate_pct": 87.67,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 4527.8,
+    "p95_ms": 17082.8,
+    "median_peak_rss_mb": 198.24,
+    "max_peak_rss_mb": 666.78,
+    "median_markdown_bytes": 12616,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://docs.python.org/3/library/asyncio.html",
+        "run": 1,
+        "reason": "timeout after 20.0s"
+      },
+      {
+        "url": "https://www.gnu.org/software/bash/manual/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 1,
+        "reason": "missing expected text 'Stack Overflow'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "run": 1,
+        "reason": "timeout after 20.0s"
+      },
+      {
+        "url": "https://www.wired.com/",
+        "run": 1,
+        "reason": "timeout after 20.0s"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "missing expected text 'Google Scholar'"
+      },
+      {
+        "url": "https://pubmed.ncbi.nlm.nih.gov/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://crates.io/",
+        "run": 1,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://www.gnu.org/software/bash/manual/",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 2,
+        "reason": "missing expected text 'Stack Overflow'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 2,
+        "reason": "missing expected text 'Ars Technica'"
+      }
+    ]
+  },
+  "hybrid_router": {
+    "total_evaluations": 300,
+    "repeats": 3,
+    "successes": 271,
+    "blocked": 6,
+    "failed": 23,
+    "success_rate_pct": 90.33,
+    "blocked_rate_pct": 2.0,
+    "median_ms": 4725.3,
+    "p95_ms": 22608.2,
+    "median_peak_rss_mb": 114.98,
+    "max_peak_rss_mb": 544.45,
+    "median_markdown_bytes": 11112,
+    "blocked_sample": [
+      {
+        "url": "https://lobste.rs/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 1,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 2,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://lobste.rs/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "run": 3,
+        "reason": "disallowed by robots.txt"
+      }
+    ],
+    "failures_sample": [
+      {
+        "url": "https://example.com",
+        "run": 1,
+        "reason": "missing expected text 'Example Domain'"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 1,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 1,
+        "reason": "missing expected text 'Associated Press'"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 1,
+        "reason": "missing expected text 'Google Scholar'"
+      },
+      {
+        "url": "https://www.npr.org/",
+        "run": 1,
+        "reason": "timeout after 20.0s"
+      },
+      {
+        "url": "https://www.theverge.com/",
+        "run": 1,
+        "reason": "timeout after 20.0s"
+      },
+      {
+        "url": "https://example.com",
+        "run": 2,
+        "reason": "missing expected text 'Example Domain'"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "run": 2,
+        "reason": "missing expected text 'Stack Overflow'"
+      },
+      {
+        "url": "https://apnews.com/",
+        "run": 2,
+        "reason": "missing expected text 'Associated Press'"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "run": 2,
+        "reason": "Could not resolve hostname techcrunch.com: [Errno 8] nodename nor servname provided, or not known"
+      },
+      {
+        "url": "https://www.theverge.com/",
+        "run": 2,
+        "reason": "Could not resolve hostname www.theverge.com: [Errno 8] nodename nor servname provided, or not known"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "run": 2,
+        "reason": "missing expected text 'Google Scholar'"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "run": 2,
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "run": 2,
+        "reason": "missing expected text 'Ars Technica'"
+      },
+      {
+        "url": "https://example.com",
+        "run": 3,
+        "reason": "missing expected text 'Example Domain'"
+      }
+    ]
+  }
+}

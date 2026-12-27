@@ -1,0 +1,100 @@
+https://example.com | Example Domain
+https://www.iana.org/domains/reserved | IANA
+https://en.wikipedia.org/wiki/Python_(programming_language) | Python
+https://en.wikipedia.org/wiki/Rust_(programming_language) | Rust
+https://en.wikipedia.org/wiki/Model_Context_Protocol | Model Context Protocol
+https://docs.python.org/3/ | Python
+https://docs.python.org/3/library/asyncio.html | asyncio
+https://peps.python.org/pep-0008/ | PEP 8
+https://pypi.org/project/scrapling/ | scrapling
+https://pypi.org/project/docling/ | docling
+https://github.com/context-dot-dev/blood-browser | blood-browser
+https://github.com/D4Vinci/Scrapling | Scrapling
+https://github.com/docling-project/docling | docling
+https://news.ycombinator.com/ | Hacker News
+https://lobste.rs/ | Lobsters
+https://developer.mozilla.org/en-US/docs/Web/HTTP | HTTP
+https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API | Fetch
+https://httpbin.org/html | Herman Melville
+https://quotes.toscrape.com/ | Quotes to Scrape
+https://books.toscrape.com/ | Books to Scrape
+https://www.rfc-editor.org/rfc/rfc9110.html | HTTP Semantics
+https://www.w3.org/Standards/webdesign/htmlcss | HTML
+https://sqlite.org/docs.html | SQLite
+https://www.postgresql.org/docs/ | PostgreSQL
+https://redis.io/docs/latest/ | Redis
+https://fastapi.tiangolo.com/ | FastAPI
+https://docs.pydantic.dev/latest/ | Pydantic
+https://playwright.dev/python/ | Playwright
+https://modelcontextprotocol.io/introduction | Model Context Protocol
+https://go.dev/doc/ | Go
+https://doc.rust-lang.org/book/ | The Rust Programming Language
+https://nodejs.org/en/docs | Node.js
+https://react.dev/learn | React
+https://vuejs.org/guide/introduction.html | Vue
+https://svelte.dev/docs | Svelte
+https://nextjs.org/docs | Next.js
+https://tailwindcss.com/docs/installation | Tailwind
+https://astro.build/ | Astro
+https://vite.dev/guide/ | Vite
+https://pytest.org/en/stable/ | pytest
+https://numpy.org/doc/stable/ | NumPy
+https://pandas.pydata.org/docs/ | pandas
+https://scikit-learn.org/stable/ | scikit-learn
+https://pytorch.org/docs/stable/index.html | PyTorch
+https://huggingface.co/docs | Hugging Face
+https://www.kernel.org/ | Linux
+https://www.gnu.org/software/bash/manual/ | Bash
+https://git-scm.com/doc | Git
+https://docs.docker.com/ | Docker
+https://kubernetes.io/docs/home/ | Kubernetes
+https://www.nginx.com/ | NGINX
+https://caddyserver.com/docs/ | Caddy
+https://traefik.io/ | Traefik
+https://prometheus.io/docs/introduction/overview/ | Prometheus
+https://grafana.com/docs/ | Grafana
+https://opentelemetry.io/docs/ | OpenTelemetry
+https://www.terraform.io/ | Terraform
+https://docs.github.com/en | GitHub
+https://about.gitlab.com/ | GitLab
+https://stackoverflow.com/questions | Stack Overflow
+https://dev.to/ | DEV
+https://hashnode.com/ | Hashnode
+https://medium.com/ | Medium
+https://substack.com/ | Substack
+https://www.bbc.com/news | BBC
+https://www.reuters.com/ | Reuters
+https://apnews.com/ | Associated Press
+https://www.npr.org/ | NPR
+https://arstechnica.com/ | Ars Technica
+https://www.theverge.com/ | The Verge
+https://techcrunch.com/ | TechCrunch
+https://www.wired.com/ | WIRED
+https://lwn.net/ | LWN
+https://www.phoronix.com/ | Phoronix
+https://slashdot.org/ | Slashdot
+https://www.eff.org/ | Electronic Frontier Foundation
+https://archive.org/ | Internet Archive
+https://www.gutenberg.org/ | Project Gutenberg
+https://arxiv.org/ | arXiv
+https://scholar.google.com/ | Google Scholar
+https://pubmed.ncbi.nlm.nih.gov/ | PubMed
+https://www.nasa.gov/ | NASA
+https://www.noaa.gov/ | NOAA
+https://www.who.int/ | World Health Organization
+https://data.gov/ | Data.gov
+https://www.usa.gov/ | USA.gov
+https://www.npmjs.com/ | npm
+https://crates.io/ | crates.io
+https://pkg.go.dev/ | Go
+https://rubygems.org/ | RubyGems
+https://hub.docker.com/ | Docker
+https://brew.sh/ | Homebrew
+https://nixos.org/ | Nix
+https://archlinux.org/ | Arch Linux
+https://ubuntu.com/ | Ubuntu
+https://www.debian.org/ | Debian
+https://fedoraproject.org/ | Fedora
+https://alpinelinux.org/ | Alpine
+https://www.cloudflare.com/ | Cloudflare
+https://vercel.com/ | Vercel

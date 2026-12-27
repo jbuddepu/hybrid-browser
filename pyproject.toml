@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hybrid-browser"
+version = "0.1.0"
+description = "Smart routing browser layer combining Blood Browser, Scrapling, and Chrome fallback with SSRF guardrails and MCP support."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=1.0.0",
+    "playwright>=1.50.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+hybrid-browser = "hybrid_browser.cli:main"
+hybrid-browser-mcp = "hybrid_browser.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

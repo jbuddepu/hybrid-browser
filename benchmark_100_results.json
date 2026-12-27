@@ -1,0 +1,82 @@
+{
+  "blood_only": {
+    "total": 100,
+    "successes": 96,
+    "success_rate_pct": 96.0,
+    "median_ms": 1835.1,
+    "mean_ms": 2451.6,
+    "median_markdown_bytes": 10867,
+    "failures_count": 4,
+    "failures_sample": [
+      {
+        "url": "https://apnews.com/",
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.npr.org/",
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://techcrunch.com/",
+        "reason": "timeout after 10.0s"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "reason": "unusable/short output"
+      }
+    ]
+  },
+  "scrapling_only": {
+    "total": 100,
+    "successes": 92,
+    "success_rate_pct": 92.0,
+    "median_ms": 633.4,
+    "mean_ms": 842.7,
+    "median_markdown_bytes": 13903,
+    "failures_count": 8,
+    "failures_sample": [
+      {
+        "url": "https://pytorch.org/docs/stable/index.html",
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://stackoverflow.com/questions",
+        "reason": "[2026-12-27 19:45:04] INFO: Fetched (403) <GET https://stackoverflow.com/questions> (referer: None)\nHTTP 403"
+      },
+      {
+        "url": "https://www.reuters.com/",
+        "reason": "[2026-12-27 19:45:04] INFO: Fetched (401) <GET https://www.reuters.com/> (referer: None)\nHTTP 401"
+      },
+      {
+        "url": "https://arstechnica.com/",
+        "reason": "[2026-12-27 19:45:05] INFO: Fetched (405) <GET https://arstechnica.com/> (referer: None)\nHTTP 405"
+      },
+      {
+        "url": "https://archive.org/",
+        "reason": "unusable/short output"
+      },
+      {
+        "url": "https://scholar.google.com/",
+        "reason": "[2026-12-27 19:45:07] INFO: Fetched (429) <GET https://www.google.com/sorry/index?continue=https://scholar.google.com/&q=EgRoHNBeGOq6xNkGIizrW0Yu4xaE4R7FrxO1iaz3LdvSAAXMomFnmNoiIvh6SmAjk19fDhKait2YPTICclJaAUNgyrClquecgZ-EAQ> (referer: None)\nHTTP 429"
+      },
+      {
+        "url": "https://www.noaa.gov/",
+        "reason": "[2026-12-27 19:45:07] INFO: Fetched (502) <GET https://www.noaa.gov/> (referer: None)\nHTTP 502"
+      },
+      {
+        "url": "https://www.gutenberg.org/",
+        "reason": "[2026-12-27 19:45:06] WARNING: Attempt 1 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 19:45:07] WARNING: Attempt 2 failed: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.. Retrying in 1 seconds...\n[2026-12-27 19:45:08] ERROR: Failed after 3 attempts: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\nTraceback (most recent call last):\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1016, in _request_once\n    self._run_blocking(c.perform)\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 621, in _run_blocking\n    return fn()\n           ^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 633, in perform\n    self._check_error(ret, \"perform\")\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/curl.py\", line 353, in _check_error\n    raise error\ncurl_cffi.curl.CurlError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details.\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<string>\", line 7, in <module>\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/fetchers/requests.py\", line 33, in get\n    return __FetcherClientInstance__.get(url, **_merge_selector_config(cls, kwargs))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 348, in get\n    return self._make_request(\"GET\", stealth=stealthy_headers, url=url, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/scrapling/engines/static.py\", line 296, in _make_request\n    response = session.request(method, **request_args)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1097, in request\n    return self._request_once(\n           ^^^^^^^^^^^^^^^^^^^\n  File \"~/.local/share/scrapling-env/lib/python3.12/site-packages/curl_cffi/requests/session.py\", line 1023, in _request_once\n    raise error(str(e), e.code, rsp) from e\ncurl_cffi.requests.exceptions.CertificateVerifyError: Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
+      }
+    ]
+  },
+  "hybrid_router": {
+    "total": 100,
+    "successes": 100,
+    "success_rate_pct": 100.0,
+    "median_ms": 1733.8,
+    "mean_ms": 2383.4,
+    "median_markdown_bytes": 10603,
+    "failures_count": 0,
+    "failures_sample": []
+  }
+}
