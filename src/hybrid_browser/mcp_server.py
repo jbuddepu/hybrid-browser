@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import atexit
 import json
+import os
 import signal
 import sys
 from typing import Any
@@ -90,7 +91,7 @@ def browser_screenshot(output_path: str) -> str:
 def main() -> None:
     def _on_signal(signum: int, _frame: Any) -> None:
         _close_session()
-        raise SystemExit(128 + signum)
+        os._exit(128 + signum)
 
     prev_int = signal.getsignal(signal.SIGINT)
     prev_term = signal.getsignal(signal.SIGTERM)

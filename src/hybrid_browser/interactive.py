@@ -165,7 +165,11 @@ class InteractiveSession:
                         pass
             self._proc = None
         if self._user_data_dir is not None:
-            shutil.rmtree(self._user_data_dir, ignore_errors=True)
+            for _ in range(10):
+                shutil.rmtree(self._user_data_dir, ignore_errors=True)
+                if not os.path.exists(self._user_data_dir):
+                    break
+                time.sleep(0.05)
             self._user_data_dir = None
             self._proc = None
         self._page = None
