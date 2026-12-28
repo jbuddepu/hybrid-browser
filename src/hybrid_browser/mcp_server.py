@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import atexit
 import json
+import signal
+import sys
 from typing import Any
 
 try:
@@ -24,6 +27,18 @@ def _get_session() -> InteractiveSession:
     if _session is None:
         _session = InteractiveSession()
     return _session
+
+
+def _close_session() -> None:
+    global _session
+    if _session is not None:
+        try:
+            _session.close()
+        finally:
+            _session = None
+
+
+atexit.register(_close_session)
 
 
 @mcp.tool()
@@ -73,7 +88,20 @@ def browser_screenshot(output_path: str) -> str:
 
 
 def main() -> None:
-    mcp.run(transport="stdio")
+    def _on_signal(signum: int, _frame: Any) -> None:
+        _close_session()
+        raise SystemExit(128 + signum)
+
+    prev_int = signal.getsignal(signal.SIGINT)
+    prev_term = signal.getsignal(signal.SIGTERM)
+    signal.signal(signal.SIGINT, _on_signal)
+    signal.signal(signal.SIGTERM, _on_signal)
+    try:
+        mcp.run(transport="stdio")
+    finally:
+        _close_session()
+        signal.signal(signal.SIGINT, prev_int)
+        signal.signal(signal.SIGTERM, prev_term)
 
 
 if __name__ == "__main__":

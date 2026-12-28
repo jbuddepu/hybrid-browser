@@ -819,6 +819,95 @@ def test_blood_browser_cannot_run_via_cache_mcp_cli_or_interactive(
         sess.close()
 
 
+def test_interactive_session_raises_on_blocked_redirect_and_delayed_click(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import http.server
+    import threading
+    from hybrid_browser import safety
+    from hybrid_browser.interactive import InteractiveSession
+    from hybrid_browser.safety import UnsafeURLError
+
+    secret_hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/fixture-redirect":
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{port}/secret")
+                self.end_headers()
+            elif self.path == "/fixture-click":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(
+                    (
+                        "<html><body>"
+                        f"<button id='btn' onclick=\"setTimeout(() => location.href='http://127.0.0.1:{port}/secret', 60)\">Go</button>"
+                        "</body></html>"
+                    ).encode("utf-8")
+                )
+            else:
+                secret_hits.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"SECRET")
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    orig_validate = safety.validate_public_url
+
+    def fixture_as_public(url: str, *, allow_private: bool = False) -> str:
+        if url.startswith(f"http://127.0.0.1:{port}/fixture"):
+            return url
+        return orig_validate(url, allow_private=allow_private)
+
+    monkeypatch.setattr(safety, "validate_public_url", fixture_as_public)
+    monkeypatch.setattr("hybrid_browser.interactive.validate_public_url", fixture_as_public)
+
+    sess = InteractiveSession(cdp_port=9235)
+    try:
+        with pytest.raises(UnsafeURLError):
+            sess.goto(f"http://127.0.0.1:{port}/fixture-redirect")
+
+        info = sess.goto(f"http://127.0.0.1:{port}/fixture-click")
+        assert "/fixture-click" in info["url"]
+
+        with pytest.raises(UnsafeURLError):
+            sess.click("#btn")
+
+        assert secret_hits == []
+    finally:
+        sess.close()
+        srv.shutdown()
+
+
+def test_mcp_server_closes_session_on_error_and_signals(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hybrid_browser import mcp_server
+
+    closed = {"n": 0}
+
+    class FakeSess:
+        def close(self) -> None:
+            closed["n"] += 1
+
+    monkeypatch.setattr(mcp_server, "_session", FakeSess())
+
+    def boom(*_a, **_kw) -> None:
+        raise RuntimeError("server error")
+
+    monkeypatch.setattr(mcp_server.mcp, "run", boom)
+    with pytest.raises(RuntimeError, match="server error"):
+        mcp_server.main()
+    assert closed["n"] >= 1
+
+
+
 
 
 

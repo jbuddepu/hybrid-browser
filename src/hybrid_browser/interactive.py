@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -11,7 +13,7 @@ from typing import Any
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 from hybrid_browser.engines.chrome_engine import DEFAULT_CHROME_BIN
-from hybrid_browser.safety import install_playwright_safety_route, validate_public_url
+from hybrid_browser.safety import UnsafeURLError, install_playwright_safety_route, validate_public_url
 
 
 class InteractiveSession:
@@ -24,6 +26,7 @@ class InteractiveSession:
         self._browser: Browser | None = None
         self._page: Page | None = None
         self._user_data_dir: str | None = None
+        self._blocked_reasons: list[str] = []
 
     def ensure_page(self) -> Page:
         """Start headless Chrome CDP server if needed and return the active Page."""
@@ -44,10 +47,11 @@ class InteractiveSession:
                     f"--user-data-dir={self._user_data_dir}",
                     "about:blank",
                 ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                text=True,
-            )
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    start_new_session=True,
+                )
             time.sleep(0.8)
 
         if self._pw is None:
@@ -57,10 +61,14 @@ class InteractiveSession:
         contexts = self._browser.contexts
         ctx = contexts[0] if contexts else self._browser.new_context()
         self._page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        install_playwright_safety_route(self._page)
+        install_playwright_safety_route(self._page, on_blocked=self._blocked_reasons.append)
         return self._page
 
     def _assert_safe_page(self, page: Page) -> None:
+        if self._blocked_reasons:
+            reason = self._blocked_reasons.pop(0)
+            self._blocked_reasons.clear()
+            raise UnsafeURLError(reason)
         current = getattr(page, "url", "") or ""
         if current and current != "about:blank":
             validate_public_url(current)
@@ -68,7 +76,17 @@ class InteractiveSession:
     def goto(self, url: str) -> dict[str, Any]:
         safe_url = validate_public_url(url)
         page = self.ensure_page()
-        page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
+        if (getattr(page, "url", "") or "").startswith("chrome-error://"):
+            try:
+                page.goto("about:blank", wait_until="load", timeout=5000)
+            except Exception:
+                pass
+        self._blocked_reasons.clear()
+        try:
+            page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
+        except Exception as exc:
+            self._assert_safe_page(page)
+            raise exc
         self._assert_safe_page(page)
         return {"url": page.url, "title": page.title()}
 
@@ -89,14 +107,20 @@ class InteractiveSession:
     def fill(self, selector: str, value: str) -> str:
         page = self.ensure_page()
         self._assert_safe_page(page)
+        self._blocked_reasons.clear()
         page.fill(selector, value, timeout=10000)
+        if hasattr(page, "wait_for_timeout"):
+            page.wait_for_timeout(150)
         self._assert_safe_page(page)
         return f"Filled {selector}"
 
     def click(self, selector: str) -> str:
         page = self.ensure_page()
         self._assert_safe_page(page)
+        self._blocked_reasons.clear()
         page.click(selector, timeout=10000)
+        if hasattr(page, "wait_for_timeout"):
+            page.wait_for_timeout(150)
         self._assert_safe_page(page)
         return f"Clicked {selector}"
 
@@ -109,13 +133,37 @@ class InteractiveSession:
 
     def close(self) -> None:
         if self._browser is not None:
-            self._browser.close()
+            try:
+                self._browser.close()
+            except Exception:
+                pass
             self._browser = None
         if self._pw is not None:
-            self._pw.stop()
+            try:
+                self._pw.stop()
+            except Exception:
+                pass
             self._pw = None
-        if self._proc is not None and self._proc.poll() is None:
-            self._proc.terminate()
+        if self._proc is not None:
+            if self._proc.poll() is None:
+                try:
+                    os.killpg(self._proc.pid, signal.SIGTERM)
+                except Exception:
+                    self._proc.terminate()
+                try:
+                    self._proc.wait(timeout=3)
+                except Exception:
+                    try:
+                        os.killpg(self._proc.pid, signal.SIGKILL)
+                    except Exception:
+                        kill_fn = getattr(self._proc, "kill", None)
+                        if callable(kill_fn):
+                            kill_fn()
+                    try:
+                        self._proc.wait(timeout=2)
+                    except Exception:
+                        pass
+            self._proc = None
         if self._user_data_dir is not None:
             shutil.rmtree(self._user_data_dir, ignore_errors=True)
             self._user_data_dir = None
