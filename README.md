@@ -40,6 +40,8 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 
 ## Benchmark Results
 
+> **Note (`v0.4.1`):** The default pipeline is now **`scrapling -> chrome`**. The older `v0.1`–`v0.4.0` benchmark tables below used `Blood Browser` before it was disabled by default in `v0.4.1`.
+
 All benchmarks clear the domain cache before each run, respect `robots.txt`, stop on `401`/`403`/`429` (`blocked`), and require per-URL expected text to pass.
 
 ### 100-Site Suite (3 Cold Runs = 300 Evaluations / Mode)
@@ -70,7 +72,7 @@ All benchmarks clear the domain cache before each run, respect `robots.txt`, sto
 
 ## Limitations
 
-- **Blood Browser disabled by default (`v0.4.1`):** Testing showed the `blood-browser` CLI follows HTTP 302 redirects and `<script>` subresources to private IP addresses (`127.0.0.1`) with no hook to block them. The default pipeline is now `scrapling -> chrome`; `fetch_with_blood` remains available only when explicitly passed in `engines=...`.
+- **Blood Browser disabled by default (`v0.4.1`):** The default pipeline is `scrapling -> chrome`. Testing showed the `blood-browser` CLI follows HTTP 302 redirects and `<script>` subresources to private IP addresses (`127.0.0.1`) with no hook to block them. Enabling `blood-browser` manually (e.g. via `engines=(..., fetch_with_blood, ...)`) allows access to private addresses.
 - **Per-hop IP pinning:** `scrapling` pins the validated IP on every redirect hop via `CURLOPT_RESOLVE`. `chrome` (Playwright + CDP `Fetch.enable`) blocks redirects and subresources to private/unsafe URLs by re-validating each request URL/DNS lookup rather than pinning a specific socket IP.
 - **PDFs:** `application/pdf` (and `%PDF-`) responses are rejected with an `"unsupported content-type: application/pdf"` error rather than extracting PDF text.
 - **Small gain on the 50 new JS-heavy sites:** `hybrid_scrapling_first` scored `98.0%` vs `96.0%` for `scrapling_only` and `blood_only` (recovering `zustand-demo.pmnd.rs` via `blood-browser` while stopping cleanly on `replit.com` 403).

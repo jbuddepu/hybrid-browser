@@ -28,7 +28,7 @@ def _get_session() -> InteractiveSession:
 
 @mcp.tool()
 def smart_markdown(url: str) -> str:
-    """Fetch a public URL using Blood Browser -> Scrapling -> Chrome fallback and return untrusted-framed Markdown."""
+    """Fetch a public URL using Scrapling -> Chrome fallback and return untrusted-framed Markdown."""
     res = smart_fetch(url)
     header = (
         f"[engine={res.engine} attempts={','.join(res.attempts)} "

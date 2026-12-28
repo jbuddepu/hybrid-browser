@@ -45,7 +45,9 @@ def get_preferred_engine(
         if time.time() - float(entry.get("ts", 0.0)) > ttl_s:
             return None
         engine = entry.get("engine")
-        return str(engine) if engine else None
+        if not engine or str(engine) == "blood-browser":
+            return None
+        return str(engine)
 
 
 def record_winning_engine(

@@ -1,14 +1,16 @@
-"""Interactive browser session manager (CDP over Blood Browser or Chrome)."""
+"""Interactive browser session manager (CDP over Chrome)."""
 
 from __future__ import annotations
 
+import shutil
 import subprocess
+import tempfile
 import time
 from typing import Any
 
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
-from hybrid_browser.engines.blood import DEFAULT_BLOOD_BIN
+from hybrid_browser.engines.chrome_engine import DEFAULT_CHROME_BIN
 from hybrid_browser.safety import install_playwright_safety_route, validate_public_url
 
 
@@ -21,15 +23,27 @@ class InteractiveSession:
         self._pw: Playwright | None = None
         self._browser: Browser | None = None
         self._page: Page | None = None
+        self._user_data_dir: str | None = None
 
     def ensure_page(self) -> Page:
-        """Start Blood Browser CDP server if needed and return the active Page."""
+        """Start headless Chrome CDP server if needed and return the active Page."""
         if self._page is not None and not self._page.is_closed():
             return self._page
 
         if self._proc is None or self._proc.poll() is not None:
+            if self._user_data_dir is None:
+                self._user_data_dir = tempfile.mkdtemp(prefix="hybrid-browser-cdp-")
             self._proc = subprocess.Popen(
-                [DEFAULT_BLOOD_BIN, "serve", "--cdp", "--port", str(self.cdp_port)],
+                [
+                    DEFAULT_CHROME_BIN,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-first-run",
+                    "--disable-extensions",
+                    f"--remote-debugging-port={self.cdp_port}",
+                    f"--user-data-dir={self._user_data_dir}",
+                    "about:blank",
+                ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 text=True,
@@ -102,5 +116,8 @@ class InteractiveSession:
             self._pw = None
         if self._proc is not None and self._proc.poll() is None:
             self._proc.terminate()
+        if self._user_data_dir is not None:
+            shutil.rmtree(self._user_data_dir, ignore_errors=True)
+            self._user_data_dir = None
             self._proc = None
         self._page = None

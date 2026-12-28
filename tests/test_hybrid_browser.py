@@ -46,7 +46,7 @@ def test_detect_blocked_status() -> None:
 
 def test_cached_route_stops_on_blocked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cache_file = tmp_path / "hints.json"
-    record_winning_engine("https://1.1.1.1/", "blood-browser", cache_path=cache_file)
+    record_winning_engine("https://1.1.1.1/", "chrome", cache_path=cache_file)
     monkeypatch.setattr("hybrid_browser.domain_cache.DEFAULT_CACHE_PATH", cache_file)
     monkeypatch.setattr("hybrid_browser.router.get_preferred_engine", lambda u: get_preferred_engine(u, cache_path=cache_file))
 
@@ -56,18 +56,18 @@ def test_cached_route_stops_on_blocked(tmp_path: Path, monkeypatch: pytest.Monke
         calls.append("scrapling")
         return FetchResult(url=u, ok=True, engine="scrapling", markdown="ok " * 50)
 
-    def fake_blood(u: str) -> FetchResult:
-        calls.append("blood-browser")
-        return FetchResult(url=u, ok=False, engine="blood-browser", status="blocked", http_status=403, error="HTTP 403")
+    def fake_chrome(u: str) -> FetchResult:
+        calls.append("chrome")
+        return FetchResult(url=u, ok=False, engine="chrome", status="blocked", http_status=403, error="HTTP 403")
 
     monkeypatch.setattr(
         "hybrid_browser.router._DEFAULT_ENGINES",
-        [("scrapling", fake_scrapling), ("blood-browser", fake_blood)],
+        [("scrapling", fake_scrapling), ("chrome", fake_chrome)],
     )
     res = smart_fetch("https://1.1.1.1/", allow_private=True, respect_robots=False, use_cache=True)
     assert res.ok is False
     assert res.status == "blocked"
-    assert calls == ["blood-browser"]
+    assert calls == ["chrome"]
 
 
 def test_wrap_untrusted_content() -> None:
@@ -728,6 +728,96 @@ def test_default_pipeline_disables_blood_browser() -> None:
     names = [name for name, _fn in _DEFAULT_ENGINES]
     assert names == ["scrapling", "chrome"]
     assert "blood-browser" not in names
+
+
+def test_blood_browser_cannot_run_via_cache_mcp_cli_or_interactive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+    from hybrid_browser import cli, domain_cache, interactive, mcp_server, router
+    from hybrid_browser.engines import blood
+    from hybrid_browser.models import FetchResult
+
+    # 1. Cached domain hint for "blood-browser" is ignored
+    cache_file = tmp_path / "domain_hints.json"
+    domain_cache.record_winning_engine("https://cached-blood.example/page", "blood-browser", cache_path=cache_file)
+    assert domain_cache.get_preferred_engine("https://cached-blood.example/page", cache_path=cache_file) is None
+
+    monkeypatch.setattr(router, "get_preferred_engine", lambda u: domain_cache.get_preferred_engine(u, cache_path=cache_file))
+    pipeline_names = [name for name, _fn in router._ordered_pipeline("https://cached-blood.example/page", use_cache=True, engines=None)]
+    assert pipeline_names == ["scrapling", "chrome"]
+
+    # Prove blood_engine.fetch_with_blood is never called via CLI, MCP smart_markdown, or InteractiveSession
+    def fail_if_blood(*_a, **_kw):
+        raise AssertionError("blood-browser must not be invoked")
+
+    monkeypatch.setattr(blood, "fetch_with_blood", fail_if_blood)
+
+    # 2. CLI defaults (`fetch` and `doctor`)
+    monkeypatch.setattr(cli, "smart_fetch", lambda url, timeout_s=None: FetchResult(url=url, ok=True, engine="scrapling", markdown="ok " * 40))
+    assert cli.main(["fetch", "https://example.com"]) == 0
+    monkeypatch.setattr(
+        cli,
+        "doctor_report",
+        lambda: {
+            "scrapling": {"path": "py", "available": True},
+            "blood-browser": {"path": "blood", "available": False},
+            "chrome": {"path": "chrome", "available": True},
+            "obscura (optional)": {"path": "obscura", "available": False},
+        },
+    )
+    assert cli.main(["doctor"]) == 0
+
+    # 3. MCP tools (`smart_markdown` and `browser_*` interactive tools)
+    monkeypatch.setattr(mcp_server, "smart_fetch", lambda url: FetchResult(url=url, ok=True, engine="scrapling", markdown="ok " * 40))
+    assert "ok" in mcp_server.smart_markdown("https://example.com")
+
+    # 4. InteractiveSession launches Chrome, never Blood Browser
+    launched_cmds: list[list[str]] = []
+
+    class FakeProc:
+        def poll(self):
+            return None
+
+        def terminate(self):
+            pass
+
+    def fake_popen(cmd, **_kw):
+        launched_cmds.append(cmd)
+        return FakeProc()
+
+    class FakePage:
+        url = "about:blank"
+
+        def is_closed(self):
+            return False
+
+        def route(self, *_a):
+            pass
+
+        def goto(self, u, **_kw):
+            self.url = u
+
+        def title(self):
+            return "Example"
+
+    fake_ctx = SimpleNamespace(pages=[FakePage()], new_page=lambda: FakePage())
+    fake_browser = SimpleNamespace(contexts=[fake_ctx], close=lambda: None)
+    fake_pw = SimpleNamespace(chromium=SimpleNamespace(connect_over_cdp=lambda _u: fake_browser), stop=lambda: None)
+
+    monkeypatch.setattr(interactive.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(interactive, "sync_playwright", lambda: SimpleNamespace(start=lambda: fake_pw))
+    monkeypatch.setattr(interactive.time, "sleep", lambda _s: None)
+
+    sess = interactive.InteractiveSession()
+    try:
+        sess.ensure_page()
+        assert launched_cmds, "InteractiveSession did not launch a browser"
+        assert launched_cmds[0][0] == interactive.DEFAULT_CHROME_BIN
+        assert "blood" not in launched_cmds[0][0].lower()
+    finally:
+        sess.close()
+
 
 
 
