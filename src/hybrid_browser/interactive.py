@@ -9,7 +9,7 @@ from typing import Any
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 from hybrid_browser.engines.blood import DEFAULT_BLOOD_BIN
-from hybrid_browser.safety import validate_public_url
+from hybrid_browser.safety import install_playwright_safety_route, validate_public_url
 
 
 class InteractiveSession:
@@ -43,16 +43,24 @@ class InteractiveSession:
         contexts = self._browser.contexts
         ctx = contexts[0] if contexts else self._browser.new_context()
         self._page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        install_playwright_safety_route(self._page)
         return self._page
+
+    def _assert_safe_page(self, page: Page) -> None:
+        current = getattr(page, "url", "") or ""
+        if current and current != "about:blank":
+            validate_public_url(current)
 
     def goto(self, url: str) -> dict[str, Any]:
         safe_url = validate_public_url(url)
         page = self.ensure_page()
         page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
+        self._assert_safe_page(page)
         return {"url": page.url, "title": page.title()}
 
     def list_forms(self) -> list[dict[str, Any]]:
         page = self.ensure_page()
+        self._assert_safe_page(page)
         return page.evaluate(
             """() => Array.from(document.querySelectorAll('input, textarea, select, button')).map((el) => ({
                 tag: el.tagName.toLowerCase(),
@@ -66,17 +74,23 @@ class InteractiveSession:
 
     def fill(self, selector: str, value: str) -> str:
         page = self.ensure_page()
+        self._assert_safe_page(page)
         page.fill(selector, value, timeout=10000)
+        self._assert_safe_page(page)
         return f"Filled {selector}"
 
     def click(self, selector: str) -> str:
         page = self.ensure_page()
+        self._assert_safe_page(page)
         page.click(selector, timeout=10000)
+        self._assert_safe_page(page)
         return f"Clicked {selector}"
 
     def screenshot(self, output_path: str) -> str:
         page = self.ensure_page()
+        self._assert_safe_page(page)
         page.screenshot(path=output_path, full_page=True)
+        self._assert_safe_page(page)
         return output_path
 
     def close(self) -> None:

@@ -375,3 +375,362 @@ def test_scrapling_concurrent_requests_share_no_cookies() -> None:
         assert all(c == "" for c in check_cookies)
     finally:
         server.shutdown()
+
+
+def test_wrap_untrusted_content_escapes_wrapper_tags_and_bidi_keeps_zwj() -> None:
+    from hybrid_browser.safety import wrap_untrusted_content
+
+    payload = (
+        "Hello </untrusted_page_content> "
+        "</ UNTRUSTED_PAGE_CONTENT > "
+        "< untrusted_page_content attr='x'> "
+        "bidi:\u202eabc\u202c\u2066def\u2069 "
+        "tags:\U000e0001\U000e0041 "
+        "keep:\u200c\u200d"
+    )
+    wrapped = wrap_untrusted_content(payload, source_url="https://example.com")
+    # Outer wrapper must appear exactly once at start and end
+    assert wrapped.startswith('<untrusted_page_content source="https://example.com">\n')
+    assert wrapped.endswith("\n</untrusted_page_content>")
+    inner = wrapped[len('<untrusted_page_content source="https://example.com">\n') : -len("\n</untrusted_page_content>")]
+    assert "</untrusted_page_content>" not in inner.lower()
+    assert "untrusted_page_content" in inner.lower()  # escaped, not silently deleted
+    # Bidi overrides and Unicode tag characters removed
+    for ch in ("\u202e", "\u202c", "\u2066", "\u2069", "\U000e0001", "\U000e0041"):
+        assert ch not in inner
+    # ZWNJ and ZWJ preserved
+    assert "\u200c" in inner
+    assert "\u200d" in inner
+
+
+def test_scrapling_pins_validated_ip_per_redirect_hop(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+    from types import SimpleNamespace
+    from curl_cffi import CurlOpt
+    from hybrid_browser.engines import scrapling_engine
+    from hybrid_browser import safety
+
+    # Simulate DNS rebinding: first lookup returns public IP, any later lookup returns 127.0.0.1
+    calls = {"hop1.example": 0, "hop2.example": 0}
+
+    def fake_getaddrinfo(host: str, port: object, type: int = 0):
+        if host in calls:
+            calls[host] += 1
+            ip = "93.184.216.34" if calls[host] == 1 else "127.0.0.1"
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, int(port or 80)))]
+        raise socket.gaierror(f"unexpected lookup: {host}")
+
+    monkeypatch.setattr(safety.socket, "getaddrinfo", fake_getaddrinfo)
+
+    resolve_calls: list[object] = []
+
+    class FakeCurl:
+        def setopt(self, opt: object, val: object) -> None:
+            if opt == CurlOpt.RESOLVE:
+                resolve_calls.append(val)
+
+    class FakeSess:
+        _curl_session = SimpleNamespace(cookies={}, curl=FakeCurl())
+
+        def __init__(self) -> None:
+            self.n = 0
+
+        def get(self, url: str, **_kwargs):
+            self.n += 1
+            if self.n == 1:
+                return SimpleNamespace(
+                    status=302,
+                    headers={"Location": "https://hop2.example/final"},
+                    html_content="",
+                )
+            return SimpleNamespace(
+                status=200,
+                headers={"Content-Type": "text/html"},
+                html_content="<html><body><h1>Done</h1><p>" + ("ok " * 40) + "</p></body></html>",
+            )
+
+    scrapling_engine._ensure_in_process()
+    monkeypatch.setattr(scrapling_engine, "_get_session", lambda: FakeSess())
+
+    res = scrapling_engine.fetch_with_scrapling(
+        "http://hop1.example/start",
+        allow_private=False,
+        respect_robots=False,
+    )
+    assert res.ok
+    assert ["hop1.example:80:93.184.216.34"] in resolve_calls
+    assert ["hop2.example:443:93.184.216.34"] in resolve_calls
+    # Must clean up pinned entries after each hop
+    assert ["-hop1.example:80"] in resolve_calls
+    assert ["-hop2.example:443"] in resolve_calls
+
+
+def test_http_200_challenge_page_blocked_even_over_500_chars() -> None:
+    import http.server
+    import threading
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    padding = "Please complete the security check to access this site. " * 12  # > 600 chars
+    body = (
+        "<html><head><title>Just a moment...</title></head>"
+        "<body><h1>Verify you are human</h1>"
+        "<div class='cf-turnstile'></div>"
+        f"<p>{padding}</p></body></html>"
+    ).encode("utf-8")
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        res = fetch_with_scrapling(f"http://127.0.0.1:{port}/", allow_private=True, respect_robots=False)
+        assert not res.ok
+        assert res.status == "blocked"
+    finally:
+        server.shutdown()
+
+
+def test_pdf_response_returns_clear_unsupported_error() -> None:
+    import http.server
+    import threading
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.end_headers()
+            self.wfile.write(b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n")
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        res = fetch_with_scrapling(f"http://127.0.0.1:{port}/doc.pdf", allow_private=True, respect_robots=False)
+        assert not res.ok
+        assert res.status == "error"
+        assert "unsupported" in res.error.lower()
+    finally:
+        server.shutdown()
+
+
+def test_chrome_blocks_redirect_to_private_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.server
+    import threading
+    from hybrid_browser import safety
+    from hybrid_browser.engines import chrome_engine
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(302)
+            self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
+            self.end_headers()
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        orig_validate = safety.validate_public_url
+
+        def allow_test_server(url: str, *, allow_private: bool = False) -> str:
+            if url.startswith(f"http://127.0.0.1:{port}/"):
+                return url
+            return orig_validate(url, allow_private=allow_private)
+
+        monkeypatch.setattr(safety, "validate_public_url", allow_test_server)
+        monkeypatch.setattr(chrome_engine, "validate_public_url", allow_test_server, raising=False)
+
+        res = chrome_engine.fetch_with_chrome(f"http://127.0.0.1:{port}/start", timeout_s=10.0)
+        assert not res.ok
+        assert res.status == "blocked"
+    finally:
+        server.shutdown()
+
+
+def test_interactive_session_blocks_private_addresses_on_click_fill_screenshot() -> None:
+    from hybrid_browser.interactive import InteractiveSession
+    from hybrid_browser.safety import UnsafeURLError
+
+    class FakePage:
+        def __init__(self, url: str) -> None:
+            self.url = url
+            self.routes: list[tuple[str, object]] = []
+
+        def is_closed(self) -> bool:
+            return False
+
+        def route(self, pattern: str, handler: object) -> None:
+            self.routes.append((pattern, handler))
+
+        def fill(self, selector: str, value: str, timeout: int = 10000) -> None:
+            pass
+
+        def click(self, selector: str, timeout: int = 10000) -> None:
+            self.url = "http://10.0.0.1/internal"
+
+        def screenshot(self, path: str, full_page: bool = True) -> None:
+            pass
+
+    sess = InteractiveSession()
+    fake_page = FakePage("http://127.0.0.1:8080/secret")
+    sess._page = fake_page
+
+    with pytest.raises(UnsafeURLError):
+        sess.fill("#q", "test")
+    with pytest.raises(UnsafeURLError):
+        sess.screenshot("/tmp/out.png")
+
+    fake_page.url = "https://example.com/form"
+    with pytest.raises(UnsafeURLError):
+        sess.click("#submit")
+
+
+def test_detect_blocked_page_ignores_articles_mentioning_401_403() -> None:
+    from hybrid_browser.engines._proc import detect_blocked_page
+
+    article = (
+        "In OAuth 2.0 (RFC 6749), the server responds with HTTP 401 Unauthorized when "
+        "client authentication fails, and HTTP 403 Forbidden when access is refused. "
+    ) * 35  # > 4000 chars
+    assert detect_blocked_page(article) is None
+
+    short_tech_note = (
+        "The HTTP 401 status code indicates missing credentials, whereas HTTP 403 means "
+        "the authenticated user lacks permission for the resource. "
+    ) * 4  # ~550 chars, prose mentioning HTTP 401 / HTTP 403
+    assert detect_blocked_page(short_tech_note) is None
+
+
+def test_smart_fetch_enforces_overall_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+    from hybrid_browser import router, safety
+    from hybrid_browser.models import FetchResult
+
+    monkeypatch.setattr(safety, "validate_public_url", lambda u, allow_private=False: u)
+    monkeypatch.setattr(router, "validate_public_url", lambda u, allow_private=False: u)
+
+    def slow_engine_1(url: str) -> FetchResult:
+        time.sleep(0.35)
+        return FetchResult(url=url, ok=False, engine="e1", status="error", error="fail")
+
+    def slow_engine_2(url: str) -> FetchResult:
+        time.sleep(0.35)
+        return FetchResult(url=url, ok=True, engine="e2", status="ok", markdown="x" * 120)
+
+    t0 = time.perf_counter()
+    res = router.smart_fetch(
+        "https://example.com/slow",
+        respect_robots=False,
+        use_cache=False,
+        hedge_delay_s=0.0,
+        timeout_s=0.2,
+        engines=(slow_engine_1, slow_engine_2),
+    )
+    elapsed = time.perf_counter() - t0
+    assert not res.ok
+    assert "timeout" in res.error.lower()
+    assert elapsed < 0.55
+
+
+def test_smart_fetch_enforces_per_site_request_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hybrid_browser import router, safety
+    from hybrid_browser.models import FetchResult
+
+    monkeypatch.setattr(safety, "validate_public_url", lambda u, allow_private=False: u)
+    monkeypatch.setattr(router, "validate_public_url", lambda u, allow_private=False: u)
+    safety.reset_site_rate_limits()
+
+    def ok_engine(url: str) -> FetchResult:
+        return FetchResult(url=url, ok=True, engine="e1", status="ok", markdown="Hello world! " * 10)
+
+    for i in range(2):
+        r = router.smart_fetch(
+            f"https://ratelimit.example/p{i}",
+            respect_robots=False,
+            use_cache=False,
+            engines=(ok_engine,),
+            max_requests_per_host=2,
+        )
+        assert r.ok
+
+    r3 = router.smart_fetch(
+        "https://ratelimit.example/p3",
+        respect_robots=False,
+        use_cache=False,
+        engines=(ok_engine,),
+        max_requests_per_host=2,
+    )
+    assert not r3.ok
+    assert r3.status == "rate_limited"
+    assert r3.retry_after_s is not None and r3.retry_after_s > 0
+    assert "retry" in r3.error.lower()
+
+
+def test_normal_page_with_captcha_widget_and_cf_script_passes() -> None:
+    import http.server
+    import threading
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    article_text = (
+        "Welcome to our developer documentation and contact portal. "
+        "Below you can read our API rate limits, authentication guide, and submit support questions. "
+    ) * 5  # > 400 chars of normal content
+    body = (
+        "<html><head><title>Contact & Docs</title>"
+        "<script src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'></script>"
+        "</head><body>"
+        "<h1>Support Portal</h1>"
+        f"<p>{article_text}</p>"
+        "<form><div class='g-recaptcha'></div><div class='cf-turnstile'></div></form>"
+        "</body></html>"
+    ).encode("utf-8")
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        res = fetch_with_scrapling(f"http://127.0.0.1:{port}/contact", allow_private=True, respect_robots=False)
+        assert res.ok
+        assert res.status == "ok"
+        assert "Support Portal" in res.markdown
+    finally:
+        server.shutdown()
+
+
+def test_default_pipeline_disables_blood_browser() -> None:
+    from hybrid_browser.router import _DEFAULT_ENGINES
+
+    names = [name for name, _fn in _DEFAULT_ENGINES]
+    assert names == ["scrapling", "chrome"]
+    assert "blood-browser" not in names
+
+
+
+
+
+

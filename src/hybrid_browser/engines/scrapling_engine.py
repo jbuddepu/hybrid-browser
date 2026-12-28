@@ -7,12 +7,18 @@ import resource
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urljoin
 
-from hybrid_browser.engines._proc import detect_blocked_status, run_with_metrics
+from hybrid_browser.engines._proc import detect_blocked_status, is_challenge_page, run_with_metrics
 from hybrid_browser.models import FetchResult
-from hybrid_browser.safety import UnsafeURLError, is_allowed_by_robots, validate_public_url
+from hybrid_browser.safety import (
+    UnsafeURLError,
+    is_allowed_by_robots,
+    resolve_public_url,
+    validate_public_url,
+)
 
 _LOCAL_SCRAPLING_PY = Path.home() / ".local/share/scrapling-env/bin/python"
 DEFAULT_SCRAPLING_PYTHON = os.environ.get(
@@ -102,6 +108,33 @@ def _self_rss_mb() -> float:
     return round(rss / divisor, 2)
 
 
+@contextmanager
+def _pinned_ip(client: object, pin: tuple[str, int, str] | None):
+    """Pin host:port to the validated IP in libcurl for this request only."""
+    if pin is None:
+        yield
+        return
+    curl = getattr(getattr(client, "_curl_session", None), "curl", None)
+    if curl is None:
+        yield
+        return
+    host, port, ip = pin
+    try:
+        from curl_cffi import CurlOpt
+
+        curl.setopt(CurlOpt.RESOLVE, [f"{host}:{port}:{ip}"])
+    except Exception:
+        yield
+        return
+    try:
+        yield
+    finally:
+        try:
+            curl.setopt(CurlOpt.RESOLVE, [f"-{host}:{port}"])
+        except Exception:
+            pass
+
+
 def _fetch_in_process(
     url: str,
     *,
@@ -133,7 +166,7 @@ def _fetch_in_process(
                     attempts=["scrapling"],
                 )
 
-            validate_public_url(current_url, allow_private=allow_private)
+            _, pin = resolve_public_url(current_url, allow_private=allow_private)
             if respect_robots and not is_allowed_by_robots(current_url):
                 return FetchResult(
                     url=url,
@@ -159,14 +192,15 @@ def _fetch_in_process(
                     attempts=["scrapling"],
                 )
 
-            page = sess.get(
-                current_url,
-                timeout=remaining,
-                retries=1,
-                retry_delay=0,
-                follow_redirects=False,
-                cookies={},
-            )
+            with _pinned_ip(sess, pin):
+                page = sess.get(
+                    current_url,
+                    timeout=remaining,
+                    retries=1,
+                    retry_delay=0,
+                    follow_redirects=False,
+                    cookies={},
+                )
             status = int(getattr(page, "status", 200) or 200)
 
             if status in (401, 403, 429):
@@ -215,11 +249,44 @@ def _fetch_in_process(
                 attempts=["scrapling"],
             )
 
+        resp_headers = getattr(page, "headers", {}) or {}
+        content_type = ""
+        for k, v in resp_headers.items():
+            if str(k).lower() == "content-type":
+                content_type = str(v).lower()
+                break
+
+        raw_body = getattr(page, "body", b"") or b""
         html = (getattr(page, "html_content", None) or str(page))[:5_000_000]
+        if "application/pdf" in content_type or raw_body[:5] == b"%PDF-" or html.lstrip().startswith("%PDF-"):
+            return FetchResult(
+                url=url,
+                ok=False,
+                engine="scrapling",
+                status="error",
+                http_status=status,
+                error="unsupported content-type: application/pdf",
+                elapsed_ms=(time.perf_counter() - start) * 1000.0,
+                peak_rss_mb=_self_rss_mb(),
+                attempts=["scrapling"],
+            )
+
         soup = _BeautifulSoup(html, "lxml")
         for tag in soup(["script", "style", "noscript", "svg", "iframe"]):
             tag.decompose()
         md_text = _md(str(soup), heading_style="ATX").strip()
+        if is_challenge_page(md_text, html):
+            return FetchResult(
+                url=url,
+                ok=False,
+                engine="scrapling",
+                status="blocked",
+                http_status=status,
+                error="challenge page detected",
+                elapsed_ms=(time.perf_counter() - start) * 1000.0,
+                peak_rss_mb=_self_rss_mb(),
+                attempts=["scrapling"],
+            )
         return FetchResult(
             url=url,
             ok=bool(md_text),
