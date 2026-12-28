@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from hybrid_browser.cli import doctor_report
 from hybrid_browser.domain_cache import get_preferred_engine, record_winning_engine
 from hybrid_browser.engines._proc import detect_blocked_page, detect_blocked_status
 from hybrid_browser.models import FetchResult
@@ -199,3 +200,11 @@ def test_domain_cache_roundtrip(tmp_path: Path) -> None:
     record_winning_engine("https://apnews.com/article", "scrapling", cache_path=cache_file)
     assert get_preferred_engine("https://apnews.com/other", cache_path=cache_file) == "scrapling"
     assert get_preferred_engine("https://apnews.com/other", cache_path=cache_file, ttl_s=-1.0) is None
+
+
+def test_doctor_report_keys() -> None:
+    report = doctor_report()
+    for key in ("scrapling", "blood-browser", "chrome", "obscura (optional)"):
+        assert key in report
+        assert "path" in report[key]
+        assert isinstance(report[key]["available"], bool)

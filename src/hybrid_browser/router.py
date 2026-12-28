@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from functools import partial
 from typing import Callable
 
 from hybrid_browser.domain_cache import get_preferred_engine, record_winning_engine
@@ -50,7 +51,11 @@ def _ordered_pipeline(
     engines: tuple[Callable[[str], FetchResult], ...] | None,
 ) -> list[tuple[str, Callable[[str], FetchResult]]]:
     if engines is not None:
-        return [(getattr(fn, "__name__", f"engine_{i}"), fn) for i, fn in enumerate(engines)]
+        named: list[tuple[str, Callable[[str], FetchResult]]] = []
+        for i, fn in enumerate(engines):
+            base = getattr(fn, "func", fn)
+            named.append((getattr(base, "__name__", f"engine_{i}"), fn))
+        return named
 
     pipeline = list(_DEFAULT_ENGINES)
     if use_cache:
@@ -67,9 +72,10 @@ def smart_fetch(
     respect_robots: bool = True,
     use_cache: bool = True,
     hedge_delay_s: float = 2.5,
+    timeout_s: float | None = None,
     engines: tuple[Callable[[str], FetchResult], ...] | None = None,
 ) -> FetchResult:
-    """Fetch a URL by routing across Blood Browser, Obscura, Scrapling, and Chrome.
+    """Fetch a URL by routing across Blood Browser, Scrapling, and Chrome.
 
     Respects robots.txt and stops immediately on HTTP 401/403/429 ("blocked").
     """
@@ -84,7 +90,14 @@ def smart_fetch(
             error="disallowed by robots.txt",
         )
 
-    pipeline = _ordered_pipeline(safe_url, use_cache=use_cache, engines=engines)
+    effective_engines = engines
+    if effective_engines is None and timeout_s is not None:
+        effective_engines = (
+            partial(fetch_with_scrapling, timeout_s=timeout_s),
+            partial(fetch_with_blood, timeout_s=timeout_s),
+            partial(fetch_with_chrome, timeout_s=timeout_s),
+        )
+    pipeline = _ordered_pipeline(safe_url, use_cache=use_cache, engines=effective_engines)
     if not pipeline:
         return FetchResult(url=safe_url, ok=False, engine="none", status="error", error="no engines configured")
 

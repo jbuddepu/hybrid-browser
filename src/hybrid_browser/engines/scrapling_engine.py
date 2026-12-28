@@ -22,12 +22,13 @@ from scrapling.fetchers import Fetcher
 from markdownify import markdownify as md
 
 url = sys.argv[1]
-page = Fetcher.get(url, timeout=15)
+timeout_s = float(sys.argv[2]) if len(sys.argv) > 2 else 15.0
+page = Fetcher.get(url, timeout=timeout_s)
 status = getattr(page, "status", 200)
 if status and int(status) >= 400:
     sys.stderr.write(f"HTTP {status}\\n")
     sys.exit(1)
-html = getattr(page, "html_content", None) or str(page)
+html = (getattr(page, "html_content", None) or str(page))[:5_000_000]
 soup = BeautifulSoup(html, "lxml")
 for tag in soup(["script", "style", "noscript", "svg", "iframe"]):
     tag.decompose()
@@ -39,7 +40,7 @@ sys.stdout.write(text)
 def fetch_with_scrapling(url: str, *, timeout_s: float = 20.0) -> FetchResult:
     """Fetch and convert a URL to Markdown using Scrapling."""
     proc = run_with_metrics(
-        [DEFAULT_SCRAPLING_PYTHON, "-c", _SCRAPLING_SCRIPT, url],
+        [DEFAULT_SCRAPLING_PYTHON, "-c", _SCRAPLING_SCRIPT, url, str(timeout_s)],
         timeout_s=timeout_s,
     )
     if proc.timed_out or proc.returncode != 0:
