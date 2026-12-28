@@ -181,11 +181,11 @@ class InteractiveSession:
                         pass
             self._proc = None
         if self._user_data_dir is not None:
-            for _ in range(10):
+            for _ in range(20):
                 shutil.rmtree(self._user_data_dir, ignore_errors=True)
                 if not os.path.exists(self._user_data_dir):
                     break
-                time.sleep(0.05)
+                time.sleep(0.1)
             self._user_data_dir = None
         if self._proxy is not None:
             self._proxy.close()
