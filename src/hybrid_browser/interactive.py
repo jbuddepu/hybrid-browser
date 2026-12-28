@@ -76,17 +76,17 @@ class InteractiveSession:
     def goto(self, url: str) -> dict[str, Any]:
         safe_url = validate_public_url(url)
         page = self.ensure_page()
-        if (getattr(page, "url", "") or "").startswith("chrome-error://"):
-            try:
-                page.goto("about:blank", wait_until="load", timeout=5000)
-            except Exception:
-                pass
         self._blocked_reasons.clear()
-        try:
-            page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
-        except Exception as exc:
-            self._assert_safe_page(page)
-            raise exc
+        for attempt in range(2):
+            try:
+                page.goto(safe_url, wait_until="domcontentloaded", timeout=20000)
+                break
+            except Exception as exc:
+                if attempt == 0 and not self._blocked_reasons and "interrupted by another navigation" in str(exc):
+                    page.wait_for_timeout(100)
+                    continue
+                self._assert_safe_page(page)
+                raise exc
         self._assert_safe_page(page)
         return {"url": page.url, "title": page.title()}
 
