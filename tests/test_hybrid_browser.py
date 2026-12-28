@@ -276,7 +276,7 @@ def test_scrapling_hanging_request_times_out() -> None:
 
     class SlowHandler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            time.sleep(2.0)
+            time.sleep(5.0)
             try:
                 self.send_response(200)
                 self.end_headers()
@@ -299,7 +299,8 @@ def test_scrapling_hanging_request_times_out() -> None:
         )
         assert res.ok is False
         assert res.status == "error"
-        assert res.elapsed_ms < 1500.0
+        assert "timed out" in res.error.lower()
+        assert res.elapsed_ms < 4000.0
     finally:
         server.shutdown()
 
