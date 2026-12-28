@@ -185,19 +185,6 @@ def _fetch_in_process(
         soup = _BeautifulSoup(html, "lxml")
         for tag in soup(["script", "style", "noscript", "svg", "iframe"]):
             tag.decompose()
-        visible = soup.get_text(" ", strip=True)
-        if len(visible) < 40:
-            return FetchResult(
-                url=url,
-                ok=False,
-                engine="scrapling",
-                status="error",
-                http_status=status,
-                error="empty JS shell",
-                elapsed_ms=(time.perf_counter() - start) * 1000.0,
-                peak_rss_mb=_self_rss_mb(),
-                attempts=["scrapling"],
-            )
         md_text = _md(str(soup), heading_style="ATX").strip()
         return FetchResult(
             url=url,
