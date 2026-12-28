@@ -102,25 +102,6 @@ def smart_fetch(
             error=f"{exc}; retry after {retry_after:.1f}s",
         )
 
-    if respect_robots and not is_allowed_by_robots(safe_url):
-        return FetchResult(
-            url=safe_url,
-            ok=False,
-            engine="robots",
-            status="blocked",
-            error="disallowed by robots.txt",
-        )
-
-    effective_engines = engines
-    if effective_engines is None and timeout_s is not None:
-        effective_engines = (
-            partial(fetch_with_scrapling, timeout_s=timeout_s),
-            partial(fetch_with_chrome, timeout_s=timeout_s),
-        )
-    pipeline = _ordered_pipeline(safe_url, use_cache=use_cache, engines=effective_engines)
-    if not pipeline:
-        return FetchResult(url=safe_url, ok=False, engine="none", status="error", error="no engines configured")
-
     start = time.perf_counter()
     deadline = (start + timeout_s) if timeout_s is not None else None
     attempts: list[str] = []
@@ -143,6 +124,36 @@ def smart_fetch(
             attempts=attempts,
             attempts_detail=attempts_detail,
         )
+
+    if respect_robots:
+        rem = _remaining()
+        if rem is not None and rem <= 0:
+            return _timeout_result()
+        if rem is not None:
+            allowed = is_allowed_by_robots(safe_url, timeout_s=min(4.0, rem))
+        else:
+            allowed = is_allowed_by_robots(safe_url)
+        rem_after = _remaining()
+        if rem_after is not None and rem_after <= 0:
+            return _timeout_result()
+        if not allowed:
+            return FetchResult(
+                url=safe_url,
+                ok=False,
+                engine="robots",
+                status="blocked",
+                error="disallowed by robots.txt",
+            )
+
+    effective_engines = engines
+    if effective_engines is None and timeout_s is not None:
+        effective_engines = (
+            partial(fetch_with_scrapling, timeout_s=timeout_s),
+            partial(fetch_with_chrome, timeout_s=timeout_s),
+        )
+    pipeline = _ordered_pipeline(safe_url, use_cache=use_cache, engines=effective_engines)
+    if not pipeline:
+        return FetchResult(url=safe_url, ok=False, engine="none", status="error", error="no engines configured")
 
     def _record(res: FetchResult, name: str) -> None:
         attempts_detail.append(

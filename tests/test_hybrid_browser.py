@@ -1038,6 +1038,86 @@ def test_chrome_disables_webrtc_sw_and_blocks_private_ws(monkeypatch: pytest.Mon
         srv.shutdown()
 
 
+def test_robots_txt_pins_validated_ip_against_rebinding(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+    from types import SimpleNamespace
+    from curl_cffi import CurlOpt
+    from hybrid_browser import safety
+
+    safety._ROBOTS_CACHE.clear()
+    lookups = {"n": 0}
+
+    def fake_getaddrinfo(host: str, port: object, type: int = 0):
+        if host == "robots-rebind.example":
+            lookups["n"] += 1
+            ip = "93.184.216.34" if lookups["n"] == 1 else "127.0.0.1"
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, int(port or 443)))]
+        raise socket.gaierror(f"unexpected lookup: {host}")
+
+    monkeypatch.setattr(safety.socket, "getaddrinfo", fake_getaddrinfo)
+
+    resolve_calls: list[object] = []
+
+    class FakeCurl:
+        def setopt(self, opt: object, val: object) -> None:
+            if opt == CurlOpt.RESOLVE:
+                resolve_calls.append(val)
+
+    class FakeSess:
+        def __init__(self) -> None:
+            self.curl = FakeCurl()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            pass
+
+        def get(self, url: str, **_kw):
+            return SimpleNamespace(status_code=200, text="User-agent: *\nDisallow: /private\n", headers={})
+
+    import curl_cffi.requests as cr
+
+    monkeypatch.setattr(cr, "Session", FakeSess)
+
+    allowed = safety.is_allowed_by_robots("https://robots-rebind.example/public")
+    assert allowed is True
+    assert ["robots-rebind.example:443:93.184.216.34"] in resolve_calls
+    assert lookups["n"] == 1
+
+
+def test_smart_fetch_total_deadline_includes_robots_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+    from hybrid_browser import router, safety
+    from hybrid_browser.models import FetchResult
+
+    monkeypatch.setattr(safety, "validate_public_url", lambda u, allow_private=False: u)
+    monkeypatch.setattr(router, "validate_public_url", lambda u, allow_private=False: u)
+
+    def slow_robots(url: str, **_kw) -> bool:
+        time.sleep(0.25)
+        return True
+
+    engine_called = {"n": 0}
+
+    def fast_engine(url: str) -> FetchResult:
+        engine_called["n"] += 1
+        return FetchResult(url=url, ok=True, engine="e1", markdown="ok " * 40)
+
+    monkeypatch.setattr(router, "is_allowed_by_robots", slow_robots)
+    res = router.smart_fetch(
+        "https://example.com/slow-robots",
+        respect_robots=True,
+        use_cache=False,
+        timeout_s=0.15,
+        engines=(fast_engine,),
+    )
+    assert not res.ok
+    assert "timeout" in res.error.lower()
+    assert engine_called["n"] == 0
+
+
+
 
 
 
