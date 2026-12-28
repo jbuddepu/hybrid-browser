@@ -111,6 +111,7 @@ def _fetch_in_process(
 ) -> FetchResult:
     assert _FetcherSession is not None and _BeautifulSoup is not None and _md is not None
     start = time.perf_counter()
+    deadline = start + timeout_s
     current_url = url
     page = None
     status = 200
@@ -119,6 +120,19 @@ def _fetch_in_process(
 
     try:
         for _hop in range(6):
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0:
+                return FetchResult(
+                    url=url,
+                    ok=False,
+                    engine="scrapling",
+                    status="error",
+                    error=f"timeout after {timeout_s}s",
+                    elapsed_ms=(time.perf_counter() - start) * 1000.0,
+                    peak_rss_mb=_self_rss_mb(),
+                    attempts=["scrapling"],
+                )
+
             validate_public_url(current_url, allow_private=allow_private)
             if respect_robots and not is_allowed_by_robots(current_url):
                 return FetchResult(
@@ -132,7 +146,27 @@ def _fetch_in_process(
                     attempts=["scrapling"],
                 )
 
-            page = sess.get(current_url, timeout=timeout_s, follow_redirects=False, cookies={})
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0:
+                return FetchResult(
+                    url=url,
+                    ok=False,
+                    engine="scrapling",
+                    status="error",
+                    error=f"timeout after {timeout_s}s",
+                    elapsed_ms=(time.perf_counter() - start) * 1000.0,
+                    peak_rss_mb=_self_rss_mb(),
+                    attempts=["scrapling"],
+                )
+
+            page = sess.get(
+                current_url,
+                timeout=remaining,
+                retries=1,
+                retry_delay=0,
+                follow_redirects=False,
+                cookies={},
+            )
             status = int(getattr(page, "status", 200) or 200)
 
             if status in (401, 403, 429):

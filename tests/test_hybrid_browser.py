@@ -293,14 +293,14 @@ def test_scrapling_hanging_request_times_out() -> None:
     try:
         res = fetch_with_scrapling(
             f"http://127.0.0.1:{port}/slow",
-            timeout_s=0.25,
+            timeout_s=0.35,
             allow_private=True,
             respect_robots=False,
         )
         assert res.ok is False
         assert res.status == "error"
         assert "timed out" in res.error.lower()
-        assert res.elapsed_ms < 4000.0
+        assert res.elapsed_ms < 800.0
     finally:
         server.shutdown()
 
