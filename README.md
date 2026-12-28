@@ -59,6 +59,15 @@ All benchmarks clear the domain cache before each run, respect `robots.txt`, sto
 | **`blood_only`** | 150 | 140 | 93.33% | 3 (2.0%) | 7 | 1,962.4 | 7,575.8 | 184.08 MB | 705.94 MB | **9,312 B** |
 | **`hybrid_scrapling_first`** | 150 | **147** | **98.00%** | 3 (2.0%) | **0** | 740.1 | 1,876.0 | 119.66 MB | 259.41 MB | 10,526 B |
 
+### `v0.4` Speedup Check (`v0.4` vs `v0.2` on `benchmarks/sites_50_v4_frozen.txt`, Alternating 3×)
+
+| Mode & Version | Success | Blocked | Median (ms) | p95 (ms) | Total Peak Memory |
+|---|---|---:|---:|---:|---:|
+| **Warm — `v0.2`** (50 URLs × 3) | 144 / 150 (96.00%) | 3 | 677.2 | **2,091.4** | 263.25 MB |
+| **Warm — `v0.4`** (50 URLs × 3) | 144 / 150 (96.00%) | 3 | **464.6 (-31.4%)** | 2,095.9 (+0.2%, unchanged) | **200.97 MB** |
+| **Cold CLI — `v0.2`** (10 URLs × 3) | 30 / 30 (100.00%) | 0 | 743.9 | 1,306.9 | **123.44 MB** |
+| **Cold CLI — `v0.4`** (10 URLs × 3) | 30 / 30 (100.00%) | 0 | **669.2 (-10.0%)** | **1,262.6 (-3.4%)** | 129.08 MB |
+
 ## Limitations
 
 - **Small gain on the 50 new JS-heavy sites:** `hybrid_scrapling_first` scored `98.0%` vs `96.0%` for `scrapling_only` and `blood_only` (recovering `zustand-demo.pmnd.rs` via `blood-browser` while stopping cleanly on `replit.com` 403).

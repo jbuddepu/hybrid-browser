@@ -267,3 +267,110 @@ def test_scrapling_in_process_no_cookies_and_redirect_safety() -> None:
         assert r_priv.status == "blocked"
     finally:
         server.shutdown()
+
+
+def test_scrapling_hanging_request_times_out() -> None:
+    import http.server
+    import threading
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    class SlowHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            time.sleep(2.0)
+            try:
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"<html><body>Too slow</body></html>")
+            except OSError:
+                pass
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), SlowHandler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        res = fetch_with_scrapling(
+            f"http://127.0.0.1:{port}/slow",
+            timeout_s=0.25,
+            allow_private=True,
+            respect_robots=False,
+        )
+        assert res.ok is False
+        assert res.status == "error"
+        assert res.elapsed_ms < 1500.0
+    finally:
+        server.shutdown()
+
+
+def test_mcp_server_survives_parse_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hybrid_browser.mcp_server import smart_markdown
+
+    def boom(_url: str) -> FetchResult:
+        return FetchResult(url="https://1.1.1.1/", ok=False, engine="scrapling", status="error", error="parse error")
+
+    def healthy(_url: str) -> FetchResult:
+        return FetchResult(
+            url="https://1.1.1.1/",
+            ok=True,
+            engine="scrapling",
+            markdown="# Healthy\n\n" + ("Valid content. " * 10),
+        )
+
+    monkeypatch.setattr("hybrid_browser.mcp_server.smart_fetch", boom)
+    err_out = smart_markdown("https://1.1.1.1/")
+    assert "ok=False" in err_out and "parse error" in err_out
+
+    monkeypatch.setattr("hybrid_browser.mcp_server.smart_fetch", healthy)
+    ok_out = smart_markdown("https://1.1.1.1/")
+    assert "ok=True" in ok_out and "<untrusted_page_content" in ok_out
+
+
+def test_scrapling_concurrent_requests_share_no_cookies() -> None:
+    import http.server
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    check_cookies: list[str] = []
+    lock = threading.Lock()
+
+    class CookieHandler(http.server.ThreadingHTTPServer):
+        daemon_threads = True
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/set":
+                self.send_response(200)
+                self.send_header("Set-Cookie", f"tok={threading.get_ident()}; Path=/")
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<html><body><h1>Set</h1><p>Cookie issued.</p></body></html>")
+            else:
+                with lock:
+                    check_cookies.append(self.headers.get("Cookie", ""))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<html><body><h1>Check</h1><p>Clean request.</p></body></html>")
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = CookieHandler(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        def worker_task(_idx: int) -> None:
+            r1 = fetch_with_scrapling(f"http://127.0.0.1:{port}/set", allow_private=True, respect_robots=False)
+            r2 = fetch_with_scrapling(f"http://127.0.0.1:{port}/check", allow_private=True, respect_robots=False)
+            assert r1.ok and r2.ok
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(worker_task, range(12)))
+
+        assert len(check_cookies) == 12
+        assert all(c == "" for c in check_cookies)
+    finally:
+        server.shutdown()
