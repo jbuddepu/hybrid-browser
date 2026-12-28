@@ -12,8 +12,9 @@ class FetchResult:
     url: str
     ok: bool
     engine: str
-    status: str = "ok"  # "ok" | "blocked" | "error"
+    status: str = "ok"  # "ok" | "blocked" | "rate_limited" | "error"
     http_status: int | None = None
+    retry_after_s: float | None = None
     markdown: str = ""
     html: str = ""
     error: str = ""

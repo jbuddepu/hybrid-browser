@@ -33,7 +33,7 @@ def doctor_report() -> dict[str, dict[str, object]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hybrid-browser",
-        description="Smart routing browser combining Scrapling, Blood Browser, and Chrome.",
+        description="Smart routing browser combining Scrapling and Chrome.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "doctor":
         report = doctor_report()
         print(json.dumps(report, indent=2))
-        required_ok = all(report[k]["available"] for k in ("scrapling", "blood-browser"))
+        required_ok = all(report[k]["available"] for k in ("scrapling", "chrome"))
         return 0 if required_ok else 1
 
     if args.command == "fetch":

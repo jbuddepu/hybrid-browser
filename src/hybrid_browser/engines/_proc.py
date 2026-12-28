@@ -28,14 +28,64 @@ def detect_blocked_status(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+_STRONG_CHALLENGE_HTML_MARKERS = (
+    "attention required! | cloudflare",
+    'id="challenge-form"',
+    "id='challenge-form'",
+    'id="cf-please-wait"',
+    "id='cf-please-wait'",
+)
+
+_WIDGET_HTML_MARKERS = (
+    "cf-turnstile",
+    "cdn-cgi/challenge-platform",
+    "cf-chl",
+    "g-recaptcha",
+    "h-captcha",
+    "px-captcha",
+    "datadome",
+)
+
+_CHALLENGE_TEXT_MARKERS = (
+    "just a moment...",
+    "verify you are human",
+    "verifies you are not a bot",
+    "performing security verification",
+    "checking if the site connection is secure",
+    "checking your browser before accessing",
+    "enable javascript and cookies to continue",
+    "unusual traffic from your computer network",
+)
+
+
+def is_challenge_page(text: str, html: str = "") -> bool:
+    """Return True if an HTTP 200 response looks like an anti-bot challenge page."""
+    stripped_len = len(text.strip()) if text else 0
+    if html and stripped_len <= 8000:
+        html_lower = html.lower()
+        if any(marker in html_lower for marker in _STRONG_CHALLENGE_HTML_MARKERS):
+            return True
+        if stripped_len < 300 and any(marker in html_lower for marker in _WIDGET_HTML_MARKERS):
+            return True
+    if text and stripped_len <= 4000:
+        text_lower = text.lower()
+        if any(marker in text_lower for marker in _CHALLENGE_TEXT_MARKERS):
+            return True
+    return False
+
+
 def detect_blocked_page(text: str) -> int | None:
     """Detect 401/403/429 block pages when a browser exits 0 with a block shell."""
-    code = detect_blocked_status(text)
-    if code:
-        return code
     if not text or len(text) > 4000:
         return None
-    lower = text.lower()
+    stripped = text.strip()
+    if len(stripped) <= 300:
+        code = detect_blocked_status(stripped)
+        if code:
+            return code
+    if len(stripped) > 1500:
+        return None
+    lower = stripped.lower()
     if (
         "403 forbidden" in lower
         or "error 403" in lower
