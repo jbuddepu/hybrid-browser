@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.mcpserver import MCPServer
+except ImportError:  # mcp < 2.0
+    from mcp.server.fastmcp import FastMCP as MCPServer
 
+from hybrid_browser.engines import scrapling_engine as _scrapling_warm  # noqa: F401
 from hybrid_browser.interactive import InteractiveSession
 from hybrid_browser.router import smart_fetch
 from hybrid_browser.safety import wrap_untrusted_content
 
-mcp = FastMCP("hybrid-browser")
+mcp = MCPServer("hybrid-browser")
 _session: InteractiveSession | None = None
 
 
