@@ -182,6 +182,20 @@ def wrap_untrusted_content(content: str, *, source_url: str) -> str:
     )
 
 
+HARDENING_INIT_SCRIPT = """
+(() => {
+  try {
+    Object.defineProperty(window, 'RTCPeerConnection', { value: undefined, configurable: false });
+    Object.defineProperty(window, 'webkitRTCPeerConnection', { value: undefined, configurable: false });
+    Object.defineProperty(window, 'mozRTCPeerConnection', { value: undefined, configurable: false });
+  } catch (e) {}
+  try {
+    Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: false });
+  } catch (e) {}
+})();
+"""
+
+
 def install_playwright_safety_route(page: object, *, on_blocked: object = None) -> None:
     """Block Playwright navigations, redirects, and subresources to private/unsafe URLs."""
     ctx = getattr(page, "context", None)

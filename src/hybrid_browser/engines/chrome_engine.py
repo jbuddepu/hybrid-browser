@@ -12,7 +12,13 @@ from pathlib import Path
 
 from hybrid_browser.engines._proc import detect_blocked_page, detect_blocked_status, is_challenge_page
 from hybrid_browser.models import FetchResult
-from hybrid_browser.safety import UnsafeURLError, install_playwright_safety_route, validate_public_url
+from hybrid_browser.proxy import SSRFSafeProxy
+from hybrid_browser.safety import (
+    HARDENING_INIT_SCRIPT,
+    UnsafeURLError,
+    install_playwright_safety_route,
+    validate_public_url,
+)
 
 DEFAULT_CHROME_BIN = os.environ.get(
     "CHROME_BIN",
@@ -85,14 +91,24 @@ def fetch_with_chrome(url: str, *, timeout_s: float = 25.0) -> FetchResult:
     http_status: int | None = None
     html = ""
     try:
-        with sync_playwright() as pw:
+        with SSRFSafeProxy() as proxy, sync_playwright() as pw:
             browser = pw.chromium.launch(
                 executable_path=DEFAULT_CHROME_BIN,
                 headless=True,
-                args=["--disable-gpu", "--no-first-run", "--disable-extensions"],
+                args=[
+                    "--disable-gpu",
+                    "--no-first-run",
+                    "--disable-extensions",
+                    f"--proxy-server={proxy.url}",
+                    "--proxy-bypass-list=<-loopback>",
+                    "--force-webrtc-ip-handling-policy",
+                    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+                ],
             )
             try:
-                page = browser.new_page()
+                ctx = browser.new_context(service_workers="block")
+                ctx.add_init_script(HARDENING_INIT_SCRIPT)
+                page = ctx.new_page()
                 install_playwright_safety_route(page, on_blocked=blocked_reason.append)
                 resp = page.goto(safe_url, wait_until="domcontentloaded", timeout=int(timeout_s * 1000))
                 if resp is not None:
