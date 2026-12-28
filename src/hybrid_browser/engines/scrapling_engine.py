@@ -20,17 +20,29 @@ DEFAULT_SCRAPLING_PYTHON = os.environ.get(
     str(_LOCAL_SCRAPLING_PY) if _LOCAL_SCRAPLING_PY.exists() else sys.executable,
 )
 
-try:
-    from bs4 import BeautifulSoup as _BeautifulSoup
-    from markdownify import markdownify as _md
-    from scrapling.fetchers import FetcherSession as _FetcherSession
+_BeautifulSoup = None
+_md = None
+_FetcherSession = None
+_IN_PROCESS_AVAILABLE: bool | None = None
 
-    _IN_PROCESS_AVAILABLE = True
-except ImportError:
-    _BeautifulSoup = None
-    _md = None
-    _FetcherSession = None
-    _IN_PROCESS_AVAILABLE = False
+
+def _ensure_in_process() -> bool:
+    """Lazily import Scrapling and HTML-to-Markdown libraries only when needed."""
+    global _BeautifulSoup, _md, _FetcherSession, _IN_PROCESS_AVAILABLE
+    if _IN_PROCESS_AVAILABLE is not None:
+        return _IN_PROCESS_AVAILABLE
+    try:
+        from bs4 import BeautifulSoup
+        from markdownify import markdownify
+        from scrapling.fetchers import FetcherSession
+
+        _BeautifulSoup = BeautifulSoup
+        _md = markdownify
+        _FetcherSession = FetcherSession
+        _IN_PROCESS_AVAILABLE = True
+    except ImportError:
+        _IN_PROCESS_AVAILABLE = False
+    return _IN_PROCESS_AVAILABLE
 
 _THREAD_LOCAL = threading.local()
 
@@ -173,6 +185,19 @@ def _fetch_in_process(
         soup = _BeautifulSoup(html, "lxml")
         for tag in soup(["script", "style", "noscript", "svg", "iframe"]):
             tag.decompose()
+        visible = soup.get_text(" ", strip=True)
+        if len(visible) < 40:
+            return FetchResult(
+                url=url,
+                ok=False,
+                engine="scrapling",
+                status="error",
+                http_status=status,
+                error="empty JS shell",
+                elapsed_ms=(time.perf_counter() - start) * 1000.0,
+                peak_rss_mb=_self_rss_mb(),
+                attempts=["scrapling"],
+            )
         md_text = _md(str(soup), heading_style="ATX").strip()
         return FetchResult(
             url=url,
@@ -220,7 +245,7 @@ def fetch_with_scrapling(
     respect_robots: bool = True,
 ) -> FetchResult:
     """Fetch and convert a URL to Markdown using Scrapling."""
-    if _IN_PROCESS_AVAILABLE:
+    if _ensure_in_process():
         return _fetch_in_process(
             url,
             timeout_s=timeout_s,
