@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import resource
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import urljoin
@@ -22,14 +23,44 @@ DEFAULT_SCRAPLING_PYTHON = os.environ.get(
 try:
     from bs4 import BeautifulSoup as _BeautifulSoup
     from markdownify import markdownify as _md
-    from scrapling.fetchers import Fetcher as _Fetcher
+    from scrapling.fetchers import FetcherSession as _FetcherSession
 
     _IN_PROCESS_AVAILABLE = True
 except ImportError:
     _BeautifulSoup = None
     _md = None
-    _Fetcher = None
+    _FetcherSession = None
     _IN_PROCESS_AVAILABLE = False
+
+_THREAD_LOCAL = threading.local()
+
+
+def _get_session():
+    """Return a thread-local FetcherSession client for connection reuse."""
+    client = getattr(_THREAD_LOCAL, "client", None)
+    if client is None:
+        assert _FetcherSession is not None
+        sess = _FetcherSession()
+        client = sess.__enter__()
+        _THREAD_LOCAL.session = sess
+        _THREAD_LOCAL.client = client
+    return client
+
+
+def _clear_session_cookies(client: object) -> None:
+    """Clear any cookies from the reused HTTP client so requests stay isolated."""
+    curl_sess = getattr(client, "_curl_session", None)
+    cookies = getattr(curl_sess, "cookies", None)
+    if cookies is not None:
+        cookies.clear()
+    curl = getattr(curl_sess, "curl", None)
+    if curl is not None:
+        try:
+            from curl_cffi import CurlOpt
+
+            curl.setopt(CurlOpt.COOKIELIST, "ALL")
+        except Exception:
+            pass
 
 _SCRAPLING_SCRIPT = """
 import sys
@@ -66,11 +97,13 @@ def _fetch_in_process(
     allow_private: bool,
     respect_robots: bool,
 ) -> FetchResult:
-    assert _Fetcher is not None and _BeautifulSoup is not None and _md is not None
+    assert _FetcherSession is not None and _BeautifulSoup is not None and _md is not None
     start = time.perf_counter()
     current_url = url
     page = None
     status = 200
+    sess = _get_session()
+    _clear_session_cookies(sess)
 
     try:
         for _hop in range(6):
@@ -87,7 +120,7 @@ def _fetch_in_process(
                     attempts=["scrapling"],
                 )
 
-            page = _Fetcher.get(current_url, timeout=timeout_s, follow_redirects=False, cookies={})
+            page = sess.get(current_url, timeout=timeout_s, follow_redirects=False, cookies={})
             status = int(getattr(page, "status", 200) or 200)
 
             if status in (401, 403, 429):
@@ -175,6 +208,8 @@ def _fetch_in_process(
             peak_rss_mb=_self_rss_mb(),
             attempts=["scrapling"],
         )
+    finally:
+        _clear_session_cookies(sess)
 
 
 def fetch_with_scrapling(

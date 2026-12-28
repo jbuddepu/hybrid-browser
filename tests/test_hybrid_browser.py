@@ -208,3 +208,62 @@ def test_doctor_report_keys() -> None:
         assert key in report
         assert "path" in report[key]
         assert isinstance(report[key]["available"], bool)
+
+
+def test_scrapling_in_process_no_cookies_and_redirect_safety() -> None:
+    import http.server
+    import threading
+    from hybrid_browser.engines.scrapling_engine import fetch_with_scrapling
+
+    seen_cookies: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen_cookies.append(self.headers.get("Cookie", ""))
+            if self.path == "/set-cookie":
+                self.send_response(200)
+                self.send_header("Set-Cookie", "session=secret123; Path=/")
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<html><body><h1>Cookie Set</h1><p>Content here.</p></body></html>")
+            elif self.path == "/check-cookie":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<html><body><h1>Check</h1><p>No cookie expected.</p></body></html>")
+            elif self.path == "/redir-robots":
+                self.send_response(302)
+                self.send_header("Location", "/disallowed")
+                self.end_headers()
+            elif self.path == "/robots.txt":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"User-agent: *\nDisallow: /disallowed\n")
+            elif self.path == "/redir-private":
+                self.send_response(302)
+                self.send_header("Location", "http://127.0.0.1:9/secret")
+                self.end_headers()
+            else:
+                self.send_response(403)
+                self.end_headers()
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        r1 = fetch_with_scrapling(f"http://127.0.0.1:{port}/set-cookie", allow_private=True, respect_robots=False)
+        r2 = fetch_with_scrapling(f"http://127.0.0.1:{port}/check-cookie", allow_private=True, respect_robots=False)
+        assert r1.ok and r2.ok
+        assert seen_cookies == ["", ""]
+
+        r_rob = fetch_with_scrapling(f"http://127.0.0.1:{port}/redir-robots", allow_private=True, respect_robots=True)
+        assert r_rob.status == "blocked"
+        assert "robots.txt" in r_rob.error
+
+        r_priv = fetch_with_scrapling(f"http://127.0.0.1:{port}/redir-private", allow_private=False, respect_robots=False)
+        assert r_priv.status == "blocked"
+    finally:
+        server.shutdown()

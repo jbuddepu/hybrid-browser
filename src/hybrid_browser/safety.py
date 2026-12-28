@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import socket
 import threading
+import time
 import urllib.request
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
@@ -18,7 +19,8 @@ _ALLOWED_SCHEMES = {"http", "https"}
 _BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain", "metadata.google.internal"}
 
 _ROBOTS_LOCK = threading.Lock()
-_ROBOTS_CACHE: dict[str, RobotFileParser | None] = {}
+_ROBOTS_CACHE: dict[str, tuple[float, RobotFileParser | None]] = {}
+_ROBOTS_TTL_S = 300.0
 
 
 def _is_disallowed_ip(ip_str: str) -> bool:
@@ -69,30 +71,38 @@ def validate_public_url(url: str, *, allow_private: bool = False) -> str:
     return url.strip()
 
 
-def is_allowed_by_robots(url: str, *, user_agent: str = "*", timeout_s: float = 4.0) -> bool:
-    """Check robots.txt for the URL's origin. Caches parsers per origin."""
+def is_allowed_by_robots(
+    url: str,
+    *,
+    user_agent: str = "*",
+    timeout_s: float = 4.0,
+    ttl_s: float = _ROBOTS_TTL_S,
+) -> bool:
+    """Check robots.txt for the URL's origin with a short-lived per-host cache."""
     parsed = urlparse(url)
     origin = f"{parsed.scheme}://{parsed.netloc}"
+    now = time.time()
     with _ROBOTS_LOCK:
-        cached = _ROBOTS_CACHE.get(origin, "MISSING")
+        entry = _ROBOTS_CACHE.get(origin)
+        if entry is not None and (now - entry[0]) <= ttl_s:
+            cached = entry[1]
+            return True if cached is None else cached.can_fetch(user_agent, url)
 
-    if cached == "MISSING":
-        robots_url = f"{origin}/robots.txt"
-        rp: RobotFileParser | None = RobotFileParser()
-        try:
-            req = urllib.request.Request(robots_url, headers={"User-Agent": "HybridBrowser/0.1"})
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                raw = resp.read(256 * 1024).decode("utf-8", errors="replace")
-            rp.parse(raw.splitlines())
-        except Exception:
-            rp = None
-        with _ROBOTS_LOCK:
-            _ROBOTS_CACHE[origin] = rp
-        cached = rp
+    robots_url = f"{origin}/robots.txt"
+    rp: RobotFileParser | None = RobotFileParser()
+    try:
+        req = urllib.request.Request(robots_url, headers={"User-Agent": "HybridBrowser/0.1"})
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            raw = resp.read(256 * 1024).decode("utf-8", errors="replace")
+        rp.parse(raw.splitlines())
+    except Exception:
+        rp = None
+    with _ROBOTS_LOCK:
+        _ROBOTS_CACHE[origin] = (now, rp)
 
-    if cached is None:
+    if rp is None:
         return True
-    return cached.can_fetch(user_agent, url)
+    return rp.can_fetch(user_agent, url)
 
 
 def wrap_untrusted_content(content: str, *, source_url: str) -> str:
