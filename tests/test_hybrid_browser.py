@@ -861,13 +861,20 @@ def test_interactive_session_raises_on_blocked_redirect_and_delayed_click(
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     orig_validate = safety.validate_public_url
+    orig_resolve = safety.resolve_public_url
 
     def fixture_as_public(url: str, *, allow_private: bool = False) -> str:
         if url.startswith(f"http://127.0.0.1:{port}/fixture"):
             return url
         return orig_validate(url, allow_private=allow_private)
 
+    def fixture_resolve(url: str, *, allow_private: bool = False):
+        if url.startswith(f"http://127.0.0.1:{port}/fixture"):
+            return url, None
+        return orig_resolve(url, allow_private=allow_private)
+
     monkeypatch.setattr(safety, "validate_public_url", fixture_as_public)
+    monkeypatch.setattr(safety, "resolve_public_url", fixture_resolve)
     monkeypatch.setattr("hybrid_browser.interactive.validate_public_url", fixture_as_public)
 
     sess = InteractiveSession(cdp_port=9235)
@@ -905,6 +912,211 @@ def test_mcp_server_closes_session_on_error_and_signals(monkeypatch: pytest.Monk
     with pytest.raises(RuntimeError, match="server error"):
         mcp_server.main()
     assert closed["n"] >= 1
+
+
+def test_ssrf_proxy_pins_validated_ip_and_blocks_rebinding(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.server
+    import socket
+    import threading
+    from hybrid_browser import safety
+    from hybrid_browser.proxy import SSRFSafeProxy
+
+    hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            hits.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<html><body><h1>Pinned OK</h1></body></html>")
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    lookups = {"n": 0}
+    orig_getaddrinfo = socket.getaddrinfo
+
+    def rebinding_getaddrinfo(host: str, p: object, *args, **kwargs):
+        if host == "rebind.example":
+            lookups["n"] += 1
+            ip = "93.184.216.34" if lookups["n"] == 1 else "127.0.0.1"
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, int(p or 80)))]
+        return orig_getaddrinfo(host, p, *args, **kwargs)
+
+    monkeypatch.setattr(safety.socket, "getaddrinfo", rebinding_getaddrinfo)
+
+    # First check: resolve_public_url pins 93.184.216.34 on lookup 1
+    _u, pin = safety.resolve_public_url(f"http://rebind.example:{port}/page")
+    assert pin == ("rebind.example", port, "93.184.216.34")
+    # Second lookup returns 127.0.0.1 -> must be rejected
+    with pytest.raises(safety.UnsafeURLError):
+        safety.resolve_public_url(f"http://rebind.example:{port}/page")
+
+    # Proxy itself must block private IP & connect only to validated IP
+    with SSRFSafeProxy() as proxy:
+        import urllib.request
+        import urllib.error
+
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy.url, "https": proxy.url})
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            opener.open(f"http://127.0.0.1:{port}/secret", timeout=5)
+        assert exc_info.value.code == 403
+        assert hits == []
+    srv.shutdown()
+
+
+def test_chrome_disables_webrtc_sw_and_blocks_private_ws(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.server
+    import threading
+    from hybrid_browser import safety
+    from hybrid_browser.engines import chrome_engine
+
+    ws_hits: list[str] = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/ws":
+                ws_hits.append(self.path)
+                self.send_response(400)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(
+                (
+                    "<html><body>"
+                    "<p id='out'>checking</p>"
+                    "<script>"
+                    "const hasRTC = (typeof RTCPeerConnection !== 'undefined');"
+                    "let swBlocked = false;"
+                    "if (!navigator.serviceWorker) { swBlocked = true; }"
+                    "else { navigator.serviceWorker.register('/sw.js').catch(() => { swBlocked = true; }); }"
+                    f"try {{ new WebSocket('ws://127.0.0.1:{port}/ws'); }} catch (e) {{}}"
+                    "document.getElementById('out').textContent = 'RTC=' + hasRTC + ' SW=' + (!navigator.serviceWorker);"
+                    "</script>"
+                    "</body></html>"
+                ).encode("utf-8")
+            )
+
+        def log_message(self, *_args) -> None:
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        orig_validate = safety.validate_public_url
+        orig_resolve = safety.resolve_public_url
+
+        def fixture_public(url: str, *, allow_private: bool = False) -> str:
+            if url == f"http://127.0.0.1:{port}/fixture":
+                return url
+            return orig_validate(url, allow_private=allow_private)
+
+        def fixture_resolve(url: str, *, allow_private: bool = False):
+            if url == f"http://127.0.0.1:{port}/fixture":
+                return url, None
+            return orig_resolve(url, allow_private=allow_private)
+
+        monkeypatch.setattr(safety, "validate_public_url", fixture_public)
+        monkeypatch.setattr(safety, "resolve_public_url", fixture_resolve)
+        monkeypatch.setattr(chrome_engine, "validate_public_url", fixture_public)
+
+        res = chrome_engine.fetch_with_chrome(f"http://127.0.0.1:{port}/fixture", timeout_s=15.0)
+        assert res.ok
+        assert "RTC=false" in res.markdown
+        assert ws_hits == []
+    finally:
+        srv.shutdown()
+
+
+def test_robots_txt_pins_validated_ip_against_rebinding(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+    from types import SimpleNamespace
+    from curl_cffi import CurlOpt
+    from hybrid_browser import safety
+
+    safety._ROBOTS_CACHE.clear()
+    lookups = {"n": 0}
+
+    def fake_getaddrinfo(host: str, port: object, type: int = 0):
+        if host == "robots-rebind.example":
+            lookups["n"] += 1
+            ip = "93.184.216.34" if lookups["n"] == 1 else "127.0.0.1"
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, int(port or 443)))]
+        raise socket.gaierror(f"unexpected lookup: {host}")
+
+    monkeypatch.setattr(safety.socket, "getaddrinfo", fake_getaddrinfo)
+
+    resolve_calls: list[object] = []
+
+    class FakeCurl:
+        def setopt(self, opt: object, val: object) -> None:
+            if opt == CurlOpt.RESOLVE:
+                resolve_calls.append(val)
+
+    class FakeSess:
+        def __init__(self) -> None:
+            self.curl = FakeCurl()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            pass
+
+        def get(self, url: str, **_kw):
+            return SimpleNamespace(status_code=200, text="User-agent: *\nDisallow: /private\n", headers={})
+
+    import curl_cffi.requests as cr
+
+    monkeypatch.setattr(cr, "Session", FakeSess)
+
+    allowed = safety.is_allowed_by_robots("https://robots-rebind.example/public")
+    assert allowed is True
+    assert ["robots-rebind.example:443:93.184.216.34"] in resolve_calls
+    assert lookups["n"] == 1
+
+
+def test_smart_fetch_total_deadline_includes_robots_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+    from hybrid_browser import router, safety
+    from hybrid_browser.models import FetchResult
+
+    monkeypatch.setattr(safety, "validate_public_url", lambda u, allow_private=False: u)
+    monkeypatch.setattr(router, "validate_public_url", lambda u, allow_private=False: u)
+
+    def slow_robots(url: str, **_kw) -> bool:
+        time.sleep(0.25)
+        return True
+
+    engine_called = {"n": 0}
+
+    def fast_engine(url: str) -> FetchResult:
+        engine_called["n"] += 1
+        return FetchResult(url=url, ok=True, engine="e1", markdown="ok " * 40)
+
+    monkeypatch.setattr(router, "is_allowed_by_robots", slow_robots)
+    res = router.smart_fetch(
+        "https://example.com/slow-robots",
+        respect_robots=True,
+        use_cache=False,
+        timeout_s=0.15,
+        engines=(fast_engine,),
+    )
+    assert not res.ok
+    assert "timeout" in res.error.lower()
+    assert engine_called["n"] == 0
+
+
 
 
 

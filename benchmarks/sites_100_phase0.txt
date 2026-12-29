@@ -1,0 +1,100 @@
+https://docs.python.org/3/library/json.html | json
+https://docs.python.org/3/library/pathlib.html | Path
+https://docs.python.org/3/library/sqlite3.html | sqlite3
+https://docs.python.org/3/library/re.html | re
+https://numpy.org/doc/stable/user/absolute_beginners.html | NumPy
+https://pandas.pydata.org/docs/getting_started/intro_tutorials/01_table_oriented.html | DataFrame
+https://matplotlib.org/stable/tutorials/pyplot.html | pyplot
+https://scikit-learn.org/stable/getting_started.html | scikit-learn
+https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html | Tensor
+https://requests.readthedocs.io/en/latest/user/quickstart/ | Requests
+https://www.crummy.com/software/BeautifulSoup/bs4/doc/ | Beautiful Soup
+https://httpx.org/ | HTTPX
+https://docs.celeryq.dev/en/stable/getting-started/introduction.html | Celery
+https://doc.rust-lang.org/book/ch01-00-getting-started.html | Getting Started
+https://doc.rust-lang.org/cargo/getting-started/ | Cargo
+https://go.dev/doc/effective_go | Effective Go
+https://go.dev/doc/tutorial/getting-started | Go
+https://pkg.go.dev/net/http | http
+https://en.cppreference.com/w/cpp/language | C++
+https://ziglang.org/documentation/master/ | Zig
+https://julialang.org/learning/ | Julia
+https://elixir-lang.org/getting-started/introduction.html | Elixir
+https://www.haskell.org/documentation/ | Haskell
+https://www.typescriptlang.org/docs/handbook/intro.html | TypeScript
+https://vitejs.dev/guide/ | Vite
+https://vitest.dev/guide/ | Vitest
+https://playwright.dev/docs/intro | Playwright
+https://reactrouter.com/home | React Router
+https://remix.run/docs | Remix
+https://webpack.js.org/concepts/ | webpack
+https://www.postgresql.org/docs/current/tutorial.html | PostgreSQL
+https://dev.mysql.com/doc/refman/8.4/en/introduction.html | MySQL
+https://www.mongodb.com/docs/manual/introduction/ | MongoDB
+https://clickhouse.com/docs/en/intro | ClickHouse
+https://duckdb.org/docs/stable/ | DuckDB
+https://nginx.org/en/docs/ | nginx
+https://httpd.apache.org/docs/2.4/ | Apache
+https://docs.github.com/en/get-started | GitHub
+https://about.gitlab.com/features/ | GitLab
+https://kubernetes.io/docs/concepts/overview/ | Kubernetes
+https://helm.sh/docs/intro/quickstart/ | Helm
+https://www.terraform.io/intro | Terraform
+https://docs.ansible.com/ansible/latest/getting_started/index.html | Ansible
+https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview | HTTP
+https://www.rfc-editor.org/rfc/rfc7519.html | JWT
+https://www.rfc-editor.org/rfc/rfc2119.html | MUST
+https://en.wikipedia.org/wiki/Linux | Linux
+https://en.wikipedia.org/wiki/PostgreSQL | PostgreSQL
+https://en.wikipedia.org/wiki/Transmission_Control_Protocol | TCP
+https://en.wikipedia.org/wiki/Domain_Name_System | DNS
+https://en.wikipedia.org/wiki/Unicode | Unicode
+https://en.wikipedia.org/wiki/Markdown | Markdown
+https://en.wikipedia.org/wiki/Hyderabad | Hyderabad
+https://en.wikipedia.org/wiki/Visakhapatnam | Visakhapatnam
+https://www.kernel.org/doc/html/latest/ | Linux
+https://www.debian.org/doc/ | Debian
+https://wiki.archlinux.org/title/Main_page | Arch Linux
+https://ubuntu.com/server/docs | Ubuntu
+https://alpinelinux.org/about/ | Alpine
+https://owasp.org/www-project-top-ten/ | OWASP
+https://letsencrypt.org/docs/ | Let's Encrypt
+https://git-scm.com/docs/git-commit | git-commit
+https://json-schema.org/overview/what-is-jsonschema | JSON Schema
+https://yaml.org/spec/1.2.2/ | YAML
+https://toml.io/en/v1.0.0 | TOML
+https://commonmark.org/help/ | Markdown
+https://graphql.org/learn/ | GraphQL
+https://grpc.io/docs/what-is-grpc/introduction/ | gRPC
+https://protobuf.dev/overview/ | Protocol Buffers
+https://www.sqlite.org/fts5.html | FTS5
+https://www.sqlite.org/wal.html | WAL
+https://redis.io/docs/latest/develop/data-types/ | Redis
+https://www.bbc.com/news/technology | Technology
+https://arstechnica.com/information-technology/ | Ars Technica
+https://lwn.net/Kernel/ | LWN
+https://news.ycombinator.com/news | Hacker News
+https://arxiv.org/list/cs.CL/recent | Computation and Language
+https://www.nasa.gov/missions/ | NASA
+https://www.nist.gov/cybersecurity | NIST
+https://www.iana.org/protocols | IANA
+https://www.icann.org/resources/pages/what-2012-02-25-en | ICANN
+https://docs.python.org/3/library/itertools.html | itertools
+https://docs.python.org/3/library/collections.html | collections
+https://docs.python.org/3/library/functools.html | functools
+https://docs.python.org/3/library/subprocess.html | subprocess
+https://docs.python.org/3/library/unittest.html | unittest
+https://en.wikipedia.org/wiki/JavaScript | JavaScript
+https://en.wikipedia.org/wiki/TypeScript | TypeScript
+https://en.wikipedia.org/wiki/WebAssembly | WebAssembly
+https://en.wikipedia.org/wiki/GraphQL | GraphQL
+https://en.wikipedia.org/wiki/SQLite | SQLite
+https://www.rfc-editor.org/rfc/rfc9111.html | HTTP Caching
+https://www.rfc-editor.org/rfc/rfc8446.html | TLS
+https://www.rfc-editor.org/rfc/rfc7540.html | HTTP/2
+https://www.rfc-editor.org/rfc/rfc6455.html | WebSocket
+https://www.rfc-editor.org/rfc/rfc5322.html | Internet Message Format
+https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API | WebSocket
+https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy | Same-origin
+https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS | CORS
+https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP | Content Security Policy

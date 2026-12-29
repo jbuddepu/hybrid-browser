@@ -167,7 +167,7 @@ def _fetch_in_process(
                 )
 
             _, pin = resolve_public_url(current_url, allow_private=allow_private)
-            if respect_robots and not is_allowed_by_robots(current_url):
+            if respect_robots and not is_allowed_by_robots(current_url, allow_private=allow_private):
                 return FetchResult(
                     url=url,
                     ok=False,

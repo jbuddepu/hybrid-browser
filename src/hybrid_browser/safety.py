@@ -9,7 +9,7 @@ import socket
 import threading
 import time
 import urllib.request
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 
@@ -133,6 +133,7 @@ def is_allowed_by_robots(
     user_agent: str = "*",
     timeout_s: float = 4.0,
     ttl_s: float = _ROBOTS_TTL_S,
+    allow_private: bool = False,
 ) -> bool:
     """Check robots.txt for the URL's origin with a short-lived per-host cache."""
     parsed = urlparse(url)
@@ -147,10 +148,54 @@ def is_allowed_by_robots(
     robots_url = f"{origin}/robots.txt"
     rp: RobotFileParser | None = RobotFileParser()
     try:
-        req = urllib.request.Request(robots_url, headers={"User-Agent": "HybridBrowser/0.1"})
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            raw = resp.read(256 * 1024).decode("utf-8", errors="replace")
-        rp.parse(raw.splitlines())
+        from curl_cffi import CurlOpt
+        from curl_cffi import requests as curl_requests
+
+        current_url = robots_url
+        raw = ""
+        with curl_requests.Session() as sess:
+            for _hop in range(4):
+                _, pin = resolve_public_url(current_url, allow_private=allow_private)
+                curl = getattr(sess, "curl", None)
+                if pin is not None and curl is not None:
+                    host, port, ip = pin
+                    curl.setopt(CurlOpt.RESOLVE, [f"{host}:{port}:{ip}"])
+                try:
+                    resp = sess.get(
+                        current_url,
+                        headers={"User-Agent": "HybridBrowser/0.1"},
+                        timeout=timeout_s,
+                        allow_redirects=False,
+                    )
+                finally:
+                    if pin is not None and curl is not None:
+                        try:
+                            curl.setopt(CurlOpt.RESOLVE, [f"-{pin[0]}:{pin[1]}"])
+                        except Exception:
+                            pass
+                st = int(getattr(resp, "status_code", 200) or 200)
+                if st in (301, 302, 303, 307, 308):
+                    hdrs = getattr(resp, "headers", {}) or {}
+                    loc = hdrs.get("location") or hdrs.get("Location")
+                    if not loc:
+                        break
+                    current_url = urljoin(current_url, str(loc))
+                    continue
+                if st >= 400:
+                    rp = None
+                else:
+                    raw = (getattr(resp, "text", "") or "")[: 256 * 1024]
+                break
+        if rp is not None:
+            rp.parse(raw.splitlines())
+    except ImportError:
+        try:
+            req = urllib.request.Request(robots_url, headers={"User-Agent": "HybridBrowser/0.1"})
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                raw = resp.read(256 * 1024).decode("utf-8", errors="replace")
+            rp.parse(raw.splitlines())
+        except Exception:
+            rp = None
     except Exception:
         rp = None
     with _ROBOTS_LOCK:
@@ -180,6 +225,20 @@ def wrap_untrusted_content(content: str, *, source_url: str) -> str:
         f"{safe_content}\n"
         f"</untrusted_page_content>"
     )
+
+
+HARDENING_INIT_SCRIPT = """
+(() => {
+  try {
+    Object.defineProperty(window, 'RTCPeerConnection', { value: undefined, configurable: false });
+    Object.defineProperty(window, 'webkitRTCPeerConnection', { value: undefined, configurable: false });
+    Object.defineProperty(window, 'mozRTCPeerConnection', { value: undefined, configurable: false });
+  } catch (e) {}
+  try {
+    Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: false });
+  } catch (e) {}
+})();
+"""
 
 
 def install_playwright_safety_route(page: object, *, on_blocked: object = None) -> None:

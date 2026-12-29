@@ -13,7 +13,13 @@ from typing import Any
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 from hybrid_browser.engines.chrome_engine import DEFAULT_CHROME_BIN
-from hybrid_browser.safety import UnsafeURLError, install_playwright_safety_route, validate_public_url
+from hybrid_browser.proxy import SSRFSafeProxy
+from hybrid_browser.safety import (
+    HARDENING_INIT_SCRIPT,
+    UnsafeURLError,
+    install_playwright_safety_route,
+    validate_public_url,
+)
 
 
 class InteractiveSession:
@@ -27,11 +33,15 @@ class InteractiveSession:
         self._page: Page | None = None
         self._user_data_dir: str | None = None
         self._blocked_reasons: list[str] = []
+        self._proxy: SSRFSafeProxy | None = None
 
     def ensure_page(self) -> Page:
         """Start headless Chrome CDP server if needed and return the active Page."""
         if self._page is not None and not self._page.is_closed():
             return self._page
+
+        if self._proxy is None:
+            self._proxy = SSRFSafeProxy()
 
         if self._proc is None or self._proc.poll() is not None:
             if self._user_data_dir is None:
@@ -43,6 +53,10 @@ class InteractiveSession:
                     "--disable-gpu",
                     "--no-first-run",
                     "--disable-extensions",
+                    f"--proxy-server={self._proxy.url}",
+                    "--proxy-bypass-list=<-loopback>",
+                    "--force-webrtc-ip-handling-policy",
+                    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
                     f"--remote-debugging-port={self.cdp_port}",
                     f"--user-data-dir={self._user_data_dir}",
                     "about:blank",
@@ -59,7 +73,9 @@ class InteractiveSession:
 
         self._browser = self._pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self.cdp_port}")
         contexts = self._browser.contexts
-        ctx = contexts[0] if contexts else self._browser.new_context()
+        ctx = contexts[0] if contexts else self._browser.new_context(service_workers="block")
+        if hasattr(ctx, "add_init_script"):
+            ctx.add_init_script(HARDENING_INIT_SCRIPT)
         self._page = ctx.pages[0] if ctx.pages else ctx.new_page()
         install_playwright_safety_route(self._page, on_blocked=self._blocked_reasons.append)
         return self._page
@@ -165,11 +181,14 @@ class InteractiveSession:
                         pass
             self._proc = None
         if self._user_data_dir is not None:
-            for _ in range(10):
+            for _ in range(20):
                 shutil.rmtree(self._user_data_dir, ignore_errors=True)
                 if not os.path.exists(self._user_data_dir):
                     break
-                time.sleep(0.05)
+                time.sleep(0.1)
             self._user_data_dir = None
+        if self._proxy is not None:
+            self._proxy.close()
+            self._proxy = None
             self._proc = None
         self._page = None
